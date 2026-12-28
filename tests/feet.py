@@ -26,6 +26,9 @@ with sync_playwright() as pw:
     click("mcDemo")
     first=tick()
     click("mcRecord")
+    # このページは walk() で手動で進める
+    while p.locator("#timeline[data-countdown]").count():
+        tick();p.wait_for_timeout(60)
     poses=[]
     for n in range(30):
         p.wait_for_timeout(60)

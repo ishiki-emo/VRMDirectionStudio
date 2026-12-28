@@ -57,6 +57,7 @@ try:
   setface(dict(eyeBlinkLeft=.9,eyeBlinkRight=.25))
   p.wait_for_timeout(500)
   c('mcRecord')
+  p.wait_for_selector('#timeline:not([data-countdown])')
   p.wait_for_timeout(500)
   surprise(.72)
   p.wait_for_timeout(750)

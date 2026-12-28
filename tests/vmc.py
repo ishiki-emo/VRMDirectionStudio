@@ -37,6 +37,7 @@ try:
   # 向きを変えた送信元を正面として登録
   pose.update(hip=60,x=.4);p.wait_for_timeout(400);c('mcCal');p.wait_for_timeout(500);assert '正面' in p.inner_text('#mcLog')
   p.wait_for_function("!document.querySelector('#mcRecord').disabled");c('mcRecord')
+  p.wait_for_selector('#timeline:not([data-countdown])')
   for i in range(16):pose.update(head=35*math.cos(i/3),a=i%2,x=.4+i*.01);time.sleep(.1)
   c('mcRecord');p.wait_for_function("/記録しました/.test(document.querySelector('#mcLog').textContent)")
   c('mcOff');assert p.inner_text('#mcVmcState')==''

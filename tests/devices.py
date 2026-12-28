@@ -70,6 +70,7 @@ try:
   for i in range(6):feed(i)
   c('mcFront')
   c('mcRecord')
+  p.wait_for_selector('#timeline:not([data-countdown])')
   for i in range(36):feed(i%16)
   print(p.inner_text('#mcLeapState'),p.inner_text('#mcRates'))
   assert int(p.inner_text('#mcRates').split()[1])>3

@@ -32,7 +32,7 @@ VRMアバターを動かし、3D背景で撮り、タイムラインで編集し
 |---|---|
 | 撮影画面のボタンと配置 | `template.html`、`main.js`、`finder.js` |
 | タイムラインの画面と操作 | `timeline.html`、`timeline.js`（ショートカットは `listen('keydown'`） |
-| 演技収録、入力の切り替え | `motion.js`、画面は `timeline.html` の `mcPanel` |
+| 演技収録、入力の切り替え | `motion.js`（開始前の秒読みは `countdown.js`）、画面は `timeline.html` の `mcPanel` |
 | カメラでの読み取り、動きの滑らかさ | `motion/tracking/webcam.ts`、`motion/avatar/rig.ts`、`cameraMotion.ts`、`filter.ts`、`style.ts` |
 | 手と指、足の接地 | `motion/avatar/handRig.ts`、`legIK.ts` |
 | 新しい入力機器や受信方式 | 手本は `motion/vmcBridge.mjs`（受信）、`motion/tracking/vmc.js`（変換）、`studio.mjs` の `upgrade` |

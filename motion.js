@@ -1,4 +1,5 @@
 import {Quaternion,MathUtils} from 'three'
+import {countdown} from './countdown.js'
 import {facePresets,validFaces} from './face-presets.js'
 import {AvatarRig,DEFAULT_LEAP} from './motion/avatar/rig.ts'
 import {steadyTake} from './motion/avatar/cameraMotion.ts'
@@ -100,6 +101,7 @@ export function motion(visitor,root,api){
  let applied=false,lastSample='',lastStatus=0,values=[],maps=[],lastPacket=-Infinity
  let vmc,vmcBody,vmcYaw=0,vmcInfo='',lastVmc=-Infinity
  const faces=facePresets($)
+ const count=countdown(root,document.getElementById('tlPreview'))
  const pending=new Map()
  const compact={width:320,height:240,fps:15}
  let switching=false,rateStart=0,handFrames=0,renderFrames=0,rates=''
@@ -158,7 +160,7 @@ export function motion(visitor,root,api){
  function setLive(on){
   if(on)ensureRig()
   if(on!==live){resetPose();if(on){model.expressionManager?.resetValues();model.humanoid.resetNormalizedPose()}}
-  if(!on)faces.reset()
+  if(!on){faces.reset();cancelCount()}
   live=on
   $('Live').classList.toggle('primary',on);$('Review').classList.toggle('primary',!on)
   $('Record').disabled=!on||!ready()
@@ -485,8 +487,26 @@ export function motion(visitor,root,api){
   if(a.every(Number.isFinite))recording.frames.push(a.map(n=>Math.round(n*1e7)/1e7))
  }
  $('Record').onclick=()=>{
-  if(recording){api.pause();return}
+  if(recording||count.active){api.pause();return}
   if(!live||!ready())return log('入力を検出してから収録してください')
+  api.pause()
+  root.setAttribute('data-recording','')
+  $('Record').textContent='■ 開始を取り消す　Space'
+  $('Panel').parentElement.scrollTop=0
+  log('まもなく収録を始めます')
+  count.start(record)
+ }
+ function resetRecord(){
+  root.removeAttribute('data-recording')
+  $('Record').textContent='● IN から収録'
+ }
+ function cancelCount(){
+  if(!count.cancel())return
+  resetRecord();log('収録の開始を取り消しました')
+ }
+ function record(){
+  // 位置につく間に顔や手が一瞬外れても始める。機器ごと切れたときだけ中止する
+  if(!tracker&&!leap&&!vmc&&!$('Demo').checked){resetRecord();return log('入力が切断されたため収録を始めませんでした')}
   api.start()
   const project=p()
   recording={id:(project.takes?.at(-1)?.id??0)+1,parent:project.take??0,frames:[],
@@ -495,18 +515,16 @@ export function motion(visitor,root,api){
    const extra=[...vmcUpper,...$('VmcLegs').checked?vmcLegs:[]].filter(n=>model.humanoid.getNormalizedBoneNode(n))
    if(extra.length)recording.extra=extra
   }
-  root.setAttribute('data-recording','')
   $('Record').textContent='■ 収録を停止　Space'
-  $('Panel').parentElement.scrollTop=0
   log('収録中　Take '+recording.id)
   capture()
  }
  function finish(){
+  cancelCount()
   if(!recording)return
   capture()
   const take=recording
-  recording=null;root.removeAttribute('data-recording')
-  $('Record').textContent='● IN から収録'
+  recording=null;resetRecord()
   setLive(false)
   if(take.frames.length<2){log('収録が短すぎるため中止しました');return}
   const project=p()
@@ -539,6 +557,7 @@ export function motion(visitor,root,api){
  }
  function update(dt){
   if(!model)return
+  count.tick()
   const now=performance.now()
   if(leap){
    renderFrames++
@@ -553,7 +572,7 @@ export function motion(visitor,root,api){
    lastStatus=now
    $('Devices').hidden=!tracker&&!leap&&!vmc
    $('Devices').textContent='● '+[tracker?'カメラ':'',leap?'Leap':'',vmc?'VMC':''].filter(Boolean).join(' + ')+'　切断'
-   $('Record').disabled=!recording&&(!live||!ready())
+   $('Record').disabled=!recording&&!count.active&&(!live||!ready())
    if(tracker?.isRunning)$('CamState').textContent=switching?'カメラの負荷を調整中…':tracker.cameraLabel+'　認識 '+Math.round(tracker.fps)+' fps　'+(now-lastFace<500?'顔 ✓':'顔待ち')+(now-lastPose<500?'　体 ✓':'')
    if(vmc&&vmcInfo)$('VmcState').textContent=vmcInfo+'　'+(lastVmc<0?'送信待ち':now-lastVmc>1000?'受信が止まっています':'受信 '+Math.round(vmc.fps)+' fps')+(live?'':'　再生確認中')
    if(leap){
@@ -585,5 +604,5 @@ export function motion(visitor,root,api){
  function close(){
   disconnect();resetPose();baseline=null;model=null;$('Devices').hidden=true
  }
- return {init,update,close,finish,refreshMapping:()=>mapping(),get live(){return live},get recording(){return !!recording},get driving(){return applied||live}}
+ return {init,update,close,finish,refreshMapping:()=>mapping(),get live(){return live},get recording(){return !!recording||count.active},get driving(){return applied||live}}
 }

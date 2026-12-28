@@ -300,6 +300,8 @@ body[data-edit][data-picking]>canvas{cursor:crosshair}
 #timeline[data-motion] #tlNames{grid-template-rows:34px 62px 48px 34px}
 #timeline[data-recording] :is(header,aside> :not(#mcPanel),#mcPanel>:not(#mcRecord,#mcLog),footer){pointer-events:none;opacity:.65}
 #timeline[data-recording] #mcRecord{position:sticky;top:0;z-index:2}
+#timeline #mcCount{position:absolute;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;color:#fff;font:800 min(38vh,24vw)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-stroke:.05em #10161dcc;paint-order:stroke fill;text-shadow:0 .03em .12em #000a}
+#timeline #mcCount[hidden]{display:none}
 #timeline footer{grid-column:1/-1;border-top:1px solid var(--edge)}
 #timeline .tools{padding:7px 12px;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
 #timeline .tools>*{flex-shrink:0}
