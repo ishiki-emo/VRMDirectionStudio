@@ -1,0 +1,31 @@
+node_modules/
+# 個人の素材・設定・作品。公開しない
+private/
+captures/
+*.vrm
+*.VRM
+*.glb
+Emo-*.html
+*.morning.json
+*.look.json
+*.mp4
+*.webm
+*.wav
+*.srt
+*.zip
+.env*
+# ビルドと作業のあと
+MorningStudio.html
+*.log
+__pycache__/
+.venv/
+# このPCと自分の番組だけの設定・記録
+.claude/
+.codex/
+.mcp.json
+morning-design.mcp.json
+/HANDOFF.md
+/PUBLISH-MCP-BRIEF.md
+/DESIGN-BRIEF.md
+/SHORTS-DIRECTION.md
+/SHORTS-OPENING.md

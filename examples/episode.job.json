@@ -1,0 +1,10 @@
+{
+  "name": "episode01",
+  "template": "standard",
+  "stage": "katsuura",
+  "vrm": "main",
+  "audio": "voice.wav",
+  "subtitles": "captions.srt",
+  "autoLipSync": true,
+  "openPanel": "recording"
+}

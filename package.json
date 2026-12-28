@@ -1,0 +1,25 @@
+{
+  "name": "vrm-direction-studio",
+  "version": "1.0.0",
+  "description": "VRMを読み込み、動かし、撮って、MP4に書き出すブラウザ用の収録スタジオ",
+  "scripts": {
+    "build": "node build.mjs",
+    "studio": "node studio.mjs"
+  },
+  "keywords": [],
+  "author": "ishiki-emo",
+  "license": "MIT",
+  "private": true,
+  "engines": {"node": ">=22"},
+  "type": "module",
+  "dependencies": {
+    "@mediapipe/tasks-vision": "1.2.3",
+    "@pixiv/three-vrm": "^3.6.1",
+    "esbuild": "^0.28.2",
+    "kalidokit": "1.1.5",
+    "koffi": "3.3.8",
+    "mp4-muxer": "5.2.2",
+    "three": "^0.187.0",
+    "ws": "8.23.0"
+  }
+}

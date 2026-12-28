@@ -1,0 +1,29 @@
+{
+  "program": {
+    "brand": "あなたの名前",
+    "schedule": "毎朝 6:30 投稿",
+    "show": "朝の番組",
+    "romaji": "YOUR NAME",
+    "logoCredit": "",
+    "director": "番組ディレクター"
+  },
+  "directorSkill": "skills/morning-director",
+  "logo": "logo.png",
+  "library": {
+    "template": "standard",
+    "labels": {},
+    "vrm": "main",
+    "vrmFile": "avatar.vrm"
+  },
+  "scriptFile": "C:\\MorningShow\\script.txt",
+  "scriptLabel": "台本ファイル",
+  "insertsFolder": "MorningInserts",
+  "youtube": {
+    "channelId": "UCxxxxxxxxxxxxxxxxxxxxxx",
+    "authFolder": "C:\\MorningShow\\youtube-auth",
+    "postFolder": "C:\\MorningShow",
+    "dailyFolder": "C:\\MorningShow\\videos",
+    "categories": ["記念日", "季節と生き物", "暮らし", "文化と言葉"],
+    "playlists": {"short": "ショートまとめ", "monthly": "朝の番組 {year}年{month}月", "milestone": "節目・記念回"}
+  }
+}

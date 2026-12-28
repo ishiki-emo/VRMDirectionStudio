@@ -1,0 +1,4 @@
+interface:
+  display_name: "番組ディレクター"
+  short_description: "朝番組の字幕から緩急のあるカメラ・音・テロップを演出し、構図を確認"
+  default_prompt: "$morning-director で今回の字幕を読み、説明は穏やかに、オチは短く印象的に演出してください。"

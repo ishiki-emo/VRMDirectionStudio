@@ -1,0 +1,164 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YouTube 投稿確認｜Morning Studio</title>
+<style>
+*{box-sizing:border-box}body{background:#111723;color:#edf3ff;font:15px/1.65 system-ui,sans-serif;max-width:1080px;margin:auto;padding:24px}header,nav,.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between;margin-bottom:20px}h1,h2,p{margin:4px 0 10px}h1{font-size:24px}h2{font-size:19px}small,label,dt,#quota{color:#aabbd3}b{color:#86e2cf}button,input,textarea,select{font:inherit;border-radius:9px;padding:8px 13px;color:inherit;border:1px solid #41516a;background:#253148}button{cursor:pointer;font-weight:650}button:hover{border-color:#8de8d4}button:disabled{opacity:.44;cursor:default}.primary,[aria-pressed=true]{background:#88e4d1;color:#13232c;border-color:transparent}article,form{margin-top:16px;padding:24px;border:1px solid #33425c;border-radius:16px;background:#1b2435}#date{font-size:clamp(19px,3vw,30px);font-weight:bold;color:#ffdb9d}img{width:min(100%,320px);border-radius:10px}dl,form .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}dl{grid-template-columns:145px minmax(0,1fr)}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}input:not([type=checkbox]),textarea,select{display:block;width:100%;background:#101622;color:white;margin-top:4px}label{display:block;margin:8px 0}textarea{min-height:112px}#alert,#warnings{color:#ffca8b}#alert,#warnings,#progress{white-space:pre-wrap;overflow-wrap:anywhere}#submit{min-width:190px;padding:12px}progress{width:100%;accent-color:#88e4d1}summary{cursor:pointer}hr{border:0;border-top:1px solid #37455d;margin:20px 0}@media(max-width:620px){body,article,form{padding:14px}dl,form .grid{grid-template-columns:1fr;gap:4px}dd{margin-bottom:8px}}
+</style>
+<header><div><small>MORNING STUDIO　 /　 YouTube</small><h1>投稿内容の確認</h1><b id="channel"></b></div><div class="row"><button id="undo">1つ戻す</button><button id="reload">再読み込み</button></div></header>
+<nav><button id="master">本編　16:9</button><button id="short">ショート　9:16</button><button id="edit">下書きを編集</button></nav>
+<p role="alert" id="alert"></p>
+<article id="review" hidden>
+<small id="owner"></small><div id="date"></div><h2 id="headline"></h2>
+<img id="preview" hidden alt="投稿サムネイル"><dl id="fields"></dl>
+<p id="warnings"></p><hr><div class="row"><button class="primary" id="submit" disabled>投稿する</button><small id="hint"></small></div>
+</article>
+<form hidden id="editor">
+<h2>下書きの編集</h2>
+<label>動画のパス または 書き出し ID<input name="file" list="files" required></label><datalist id="files"></datalist>
+<label>タイトル<input name="title" required></label><label>概要<textarea name="description"></textarea></label>
+<div class="grid"><label>公開設定<select name="privacyStatus"><option value="private">非公開</option><option value="unlisted">限定公開</option><option value="public">公開</option></select></label>
+<label>予約日時（日本時間・予約時は非公開）<input type="datetime-local" step="1" name="publishAt"></label></div>
+<button type="button" id="morning">次の朝 6時30分に設定</button>
+<label id="thumb">サムネイルのパス（16:9）<input name="thumbnail"></label>
+<label id="chapter"><input type="checkbox" name="chapters"> 小見出しを目次に追加</label>
+<label>タグ（カンマ区切り）<input name="tags"></label>
+<label><input type="checkbox" name="autoLists"> 再生リストを自動選択（月・節目回・ショート）</label>
+<label>番組カテゴリ（自動選択用・カンマ区切り）<input name="categories" list="categories"></label><datalist id="categories"></datalist>
+<label>再生リスト（手動指定・1行に1件）<textarea name="playlists"></textarea></label>
+<div class="grid">
+<label>YouTube カテゴリ<select name="categoryId"></select></label><label>ライセンス<select name="license"><option>youtube</option><option>creativeCommon</option></select></label>
+<label>言語<input name="defaultLanguage"></label><label>音声言語<input name="defaultAudioLanguage"></label>
+<label>字幕 SRT のパス<input name="srt"></label><label>字幕言語<input name="language"></label></div>
+<label><input type="checkbox" name="selfDeclaredMadeForKids"> 子ども向け</label>
+<label><input type="checkbox" name="containsSyntheticMedia"> 改変・合成コンテンツを含む</label>
+<label><input type="checkbox" name="notifySubscribers"> 登録者に通知</label>
+<label><input type="checkbox" name="embeddable"> 埋め込みを許可</label>
+<div class="row"><button type="submit" class="primary">下書きを保存して確認</button><button type="button" id="cancel">キャンセル</button></div><p id="errors"></p>
+</form>
+<article hidden id="monitor"><progress id="meter"></progress><div id="progress" role="status"></div></article>
+<p id="quota"></p>
+<script>
+const $=id=>document.getElementById(id),form=$('editor'),fields=form.elements
+const labels={private:'非公開',public:'公開',unlisted:'限定公開'}
+const flags={selfDeclaredMadeForKids:'子ども向け',containsSyntheticMedia:'改変・合成',notifySubscribers:'登録者通知',embeddable:'埋め込み'}
+let target='master',serial=0,timer,review,info
+async function send(route,a){
+ const response=await fetch('youtube/'+route,{method:'POST',headers:{'X-Studio':'youtube','Content-Type':'application/json'},body:JSON.stringify(a)})
+ const r=await response.json()
+ if(r.error&&!r.state)throw Error(r.error)
+ return r
+}
+const rpc=(name,args={})=>send('rpc',{name:'studio_publish_'+name,args})
+function error(e){$('alert').textContent=e.message}
+function show(k,v){
+ const t=document.createElement('dt'),s=document.createElement('dd')
+ t.textContent=k;s.textContent=v||'—';$('fields').append(t,s)
+}
+async function monitor(n,jobId){
+ const r=await rpc('status',jobId?{jobId}:{target})
+ if(n!==serial||r.state==='draft')return
+ $('monitor').hidden=false
+ $('meter').value=r.bytesSent/r.fileSize
+ const rows=[r.state+'　'+r.bytesSent+' / '+r.fileSize+' bytes　'+(r.sizeMatched?'一致':'未一致'),r.videoId,r.uploadStatus,r.processingStatus,r.error]
+ for(const [k,v] of [['サムネイル',r.thumbnail],['予約',r.publishAt],['公開設定',r.privacyStatus],['字幕',r.captions],...r.playlists.map(p=>[p.name,p])])if(v)rows.push(k+'　'+v.state+'　'+(v.value||v.reason||''))
+ $('progress').textContent=rows.filter(Boolean).join('\n')
+ if(['uploading','processing'].includes(r.state))timer=setTimeout(()=>monitor(n,r.jobId).catch(error),5000)
+ else if(r.state==='failed'&&!r.videoId)$('hint').textContent='再読み込みして送信状態を確認してください'
+}
+async function load(t=target){
+ const n=++serial;target=t;clearTimeout(timer)
+ for(const k of ['master','short'])$(k).setAttribute('aria-pressed',k===t)
+ $('monitor').hidden=$('review').hidden=form.hidden=true
+ $('submit').disabled=$('edit').disabled=true
+ $('alert').textContent='チャンネルを照合中…'
+ const r=await send('review',{target})
+ if(n!==serial)return
+ review=r
+ $('channel').textContent=r.channel.name+'　✓ '+r.channel.id
+ $('edit').disabled=false
+ const d=r.draft
+ $('alert').textContent=d?'':'下書きはありません。編集ボタンまたは MCP から作成できます。'
+ if(!d)return
+ $('owner').textContent=(d.source==='ai'?'AI':'手動')+' 下書き　 /　'+(target==='master'?'本編':'ショート')
+ $('date').textContent=d.publishAt?'予約　'+d.publishAt.slice(0,19).replace('T',' ')+' JST':labels[d.privacyStatus]+' ・予約なし'
+ $('headline').textContent=d.title
+ $('preview').hidden=!r.preview
+ if(r.preview)$('preview').src=r.preview
+ $('fields').replaceChildren()
+ show('動画',d.file+'　'+d.fileSize+' bytes');show('プロジェクト',d.project);show('公開設定',labels[d.privacyStatus])
+ show('概要',d.description);show('目次',d.chapters?'あり':'なし');show('タグ',d.tags.join('、'))
+ show('再生リスト',r.summary.playlists.join('\n'));show('番組カテゴリ',d.categories.join('、'));show('カテゴリ ID',d.categoryId)
+ if(t==='master')show('サムネイル',d.thumbnail)
+ show('字幕',d.captions&&d.captions.language+'　'+d.captions.path)
+ show('言語 / 音声',d.defaultLanguage+' / '+d.defaultAudioLanguage)
+ show('ライセンス',d.license)
+ for(const [k,v] of Object.entries(flags))show(v,d[k]?'はい':'いいえ')
+ show('SHA-256',d.hash)
+ $('warnings').textContent=r.warnings.join('\n')
+ $('hint').textContent=r.blocked?'同じ動画は送信中または投稿済みです':'送信完了までランチャーを開いてください'
+ $('review').hidden=false;$('submit').disabled=!r.ticket
+ await monitor(n)
+}
+for(const t of ['master','short'])$(t).onclick=()=>load(t).catch(error)
+$('reload').onclick=$('cancel').onclick=()=>load().catch(error)
+$('undo').onclick=()=>send('undo',{}).then(r=>load(r.target)).catch(error)
+document.addEventListener('keydown',e=>{if(form.hidden&&e.ctrlKey&&e.key==='z'){e.preventDefault();$('undo').click()}})
+$('submit').onclick=async e=>{
+ if(!e.isTrusted||!review.ticket||!confirm($('date').textContent+'\n'+review.draft.title+'\n'+review.channel.name+' に投稿しますか？'))return
+ const n=serial
+ $('submit').disabled=true;$('hint').textContent='ファイルを照合中…'
+ try{
+  const r=await send('submit',{target,ticket:review.ticket})
+  if(n!==serial)return
+  $('hint').textContent='送信を開始しました'
+  await monitor(n,r.jobId)
+ }catch(e){error(e);$('hint').textContent='再読み込みして確認してください'}
+}
+$('edit').onclick=async()=>{
+ const n=serial
+ try{
+  const x=await rpc('info')
+  if(n!==serial)return
+  info=x
+  const q=x.quota
+  $('quota').textContent=q.scope+' ｜ 通常 '+q.units+' 単位　動画 '+q.uploads+' 本　旧換算 '+q.legacyEstimate+' 単位'
+  $('files').replaceChildren(...x.files.filter(v=>v.target===target).map(v=>new Option(v.width+'×'+v.height+'　'+v.durationMs/1000+'秒',v.path)))
+  $('categories').replaceChildren(...x.categories.map(v=>new Option(v,v)))
+  fields.categoryId.replaceChildren(...x.videoCategories.map(v=>new Option(v.name,v.id)))
+  const d=review.draft??{...x.defaults,autoLists:true}
+  form.reset()
+  for(const el of fields)if(el.name){
+   const v=d[el.name]
+   if(el.type==='checkbox')el.checked=!!v
+   else el.value=v??''
+  }
+  fields.description.value=d.baseDescription??''
+  fields.publishAt.value=d.publishAt?.slice(0,19)??''
+  fields.playlists.value=d.playlists?.join('\n')??''
+  fields.srt.value=d.captions?.path??'';fields.language.value=d.captions?.language??'ja'
+  $('thumb').hidden=$('chapter').hidden=target==='short'
+  $('review').hidden=true;form.hidden=false;$('errors').textContent=''
+  fields.autoLists.onchange()
+ }catch(e){error(e)}
+}
+fields.autoLists.onchange=()=>fields.playlists.disabled=fields.autoLists.checked
+$('morning').onclick=()=>fields.publishAt.value=info.nextMorning.slice(0,19)
+form.onsubmit=async e=>{
+ e.preventDefault()
+ const a={target}
+ for(const el of fields)if(el.name)a[el.name]=el.type==='checkbox'?el.checked:el.value
+ for(const k of ['categories','tags'])a[k]=a[k].split(',').map(s=>s.trim()).filter(Boolean)
+ if(a.autoLists)delete a.playlists
+ else a.playlists=a.playlists.split('\n').map(s=>s.trim()).filter(Boolean)
+
+ a.captions=a.srt?{path:a.srt,language:a.language}:null
+ delete a.srt;delete a.language
+ if(target==='short')delete a.thumbnail
+ if(!a.publishAt)a.publishAt=null
+ try{
+  const r=await send('save',a)
+  if(r.errors.length)$('errors').textContent=r.errors.join(' / ')
+  else await load()
+ }catch(e){error(e)}
+}
+load().catch(error)
+</script></html>
