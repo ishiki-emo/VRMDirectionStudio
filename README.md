@@ -61,6 +61,14 @@ node build.mjs 'C:\path\to\avatar.vrm'
 
 `Emo-MorningStudio.html` ができ、ランチャーも次からこちらを開きます。**このHTMLからは元のVRMを取り出せるので、人に渡さないでください。**
 
+## 使い方が分からないとき
+
+**AIに聞けば教えてもらえます。** このフォルダでClaude CodeやCodexを起動して、そのまま話しかけてください。
+
+> よ、よく分からん。使い方教えて。自己紹介の短い動画を作りたいんだけど。
+
+画面の画像を貼って「次はどこを押すの？」でも大丈夫です。自分で見たいときは、最初の1本の作り方と目的別の早見表を **[やりたいことから探す](docs/HOWTO.md)** にまとめています。
+
 ## 自分の番組に合わせる
 
 [examples/studio-config.example.json](examples/studio-config.example.json) を `private/studio-config.json` にコピーして、使う項目だけ残して書き換えます。設定がなくても動きます。
@@ -104,6 +112,7 @@ Claude Codeなら、プロジェクトの `.mcp.json` に次のように書き�
 ## もっと詳しく
 
 - [AIにお願いする改造ガイド](docs/REMIX.md)
+- [やりたいことから探す](docs/HOWTO.md)
 - [操作マニュアル](docs/MANUAL.md)
 - [カメラ効果ノート](CAMERA-FX.md)
 - [同じようなスタジオをAIに一から作ってもらう手順書](docs/how-to-build/README.md)
