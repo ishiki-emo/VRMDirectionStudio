@@ -18,7 +18,7 @@ export const release=(ndc,from,to)=>{
 
 // Apply after animation, on the projection only. Every seek starts from the
 // authored lens, including the first frame after disabling the board.
-export function protectBoard(cam,visitor,p,frame,anchor,hit){
+export function protectBoard(cam,visitor,p,frame,anchor,hit,guide=1){
  cam.updateProjectionMatrix()
  let eyeX=0,eyeY=0
  if(hit?.landing&&p.actor&&visitor.eyes(center)){
@@ -48,6 +48,7 @@ export function protectBoard(cam,visitor,p,frame,anchor,hit){
  const t=frame/p.fps,close=boardClose(b)
  let weight=b.title?envelope(t,b.start,close):0
  for(const [,start,end] of boardRows(b,close))weight=Math.max(weight,envelope(t,start,end))
+ weight*=guide
  if(!weight||!visitor.head(center))return
 
  // Reserve one stable column even when more rows slide in. The widest
@@ -58,8 +59,11 @@ export function protectBoard(cam,visitor,p,frame,anchor,hit){
  cam.updateMatrixWorld()
  const m=cam.projectionMatrix.elements
  // Judged by the neutral head, so a lively performance stays protected.
+ // Panning left carries the head towards the card. Composed shots sit inside
+ // .55; past that the pan is deliberate, so follow it instead of pinning the
+ // head and stretching the room behind it.
  const view=anchorView.copy(anchor).applyMatrix4(cam.matrixWorldInverse)
- weight*=view.z<-cam.near?release(-view.x*m[0]/view.z-m[8],.9,1.5):0
+ weight*=view.z<-cam.near?release(-view.x*m[0]/view.z-m[8],.55,1.05):0
  if(!weight)return
  let zoom=1,right=-Infinity
  // A fixed margin around the neutral head absorbs small performance

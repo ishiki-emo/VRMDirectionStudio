@@ -58,13 +58,19 @@ for(let i=0;i<=900;i++){
  if(last!==null)assert(Math.abs(m[8]-last)<.09,'jump '+i)
  last=m[8];most=Math.max(most,m[8])
 }
-assert(most>.3&&most<1.6,String(most))
+assert(most>.3&&most<.85,String(most))
 assert.equal(last,0)
 for(let i=0;i<=360;i++){
  const a=i*Math.PI/180
  anchor.set(1.5*Math.sin(a),0,-1.5*Math.cos(a));head.copy(anchor)
- assert(Math.abs(at(4).elements[8])<1.6)
+ assert(Math.abs(at(4).elements[8])<.85)
 }
+// Composing by hand lets go of the correction completely.
+anchor.set(.25,0,-1);head.copy(anchor)
+protectBoard(cam,visitor,p,240,anchor,null,0)
+assert.equal(cam.projectionMatrix.elements[8],0)
+protectBoard(cam,visitor,p,240,anchor,null,.5)
+assert(cam.projectionMatrix.elements[8]>0&&cam.projectionMatrix.elements[8]<at(4).elements[8])
 assert.equal(cam.fov,30)
 assert.equal(cam.position.length(),0)
 console.log('PASS 720 frames, motion, roll, close-ups, toggle, portrait, timing and inverse projection')

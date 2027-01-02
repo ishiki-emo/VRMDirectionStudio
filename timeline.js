@@ -81,6 +81,7 @@ export function timeline(cam,canvas,fx,visitor,artist,resize,resetInput,renderSc
  let outputSize=null,eyeContact=false
  const finder=timelineFinder($,cam,mark)
  let original,project,clip,frame=0,dirty=false,playing=false,loop=false,muted=false,busy=false
+ let guide=1
  let alternate,vertical=false,recipe
  let undo=[],redo=[],zoom=1,offset=0,gesture,turn,audio,source,clock,epoch,origin,copied
  const active=()=>!!original
@@ -734,6 +735,9 @@ export function timeline(cam,canvas,fx,visitor,artist,resize,resetInput,renderSc
  lane.onlostpointercapture=()=>gesture=null
  lane.ondblclick=e=>{const y=e.clientY-lane.getBoundingClientRect().top;if(y>96&&y<144&&!e.target.closest('button'))add()}
  function update(dt){
+  // Composing by hand shows the plain lens. The telop correction would pull
+  // against a pan to the left; it returns with the registered key.
+  guide=dirty==='manual'?Math.max(0,guide-dt*5):1
   lips.restore()
   if(playing){
    const n=origin+Math.floor((clock()-epoch)*project.fps)
@@ -1393,7 +1397,7 @@ export function timeline(cam,canvas,fx,visitor,artist,resize,resetInput,renderSc
   const tracked=hit&&(hit.arc||hit.crane||hit.dolly)&&project.actor&&visitor.head(hitPivot)
   if(tracked)hitPivot.y+=.04*visitor.actorScale
   shake.apply(shakeSettings(project.handheld,activeKey().shake),frame/project.fps,hit,tracked?hitPivot:null)
-  protectBoard(cam,visitor,project,frame,anchor,hit)
+  protectBoard(cam,visitor,project,frame,anchor,hit,outputSize?1:guide)
  },
  restoreCamera(){shake.restore();lens.sweep=null},
  // Captions and broadcast graphics as shown now, for live output.
