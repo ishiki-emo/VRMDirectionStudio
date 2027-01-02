@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {mouthRig} from '../lip-mesh.js'
+import {mouthRig} from '../src/avatar/lip-mesh.js'
 import {VRMExpressionManager,VRMExpression,VRMExpressionMorphTargetBind} from '@pixiv/three-vrm'
 function sample(){
  const a={isMesh:true,morphTargetInfluences:[0],name:'Other'}

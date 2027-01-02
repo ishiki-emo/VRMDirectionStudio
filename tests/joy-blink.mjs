@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {updateWithBlink} from '../face-presets.js'
+import {updateWithBlink} from '../src/avatar/face-presets.js'
 import {VRMExpressionManager,VRMExpression} from '@pixiv/three-vrm'
 
 const em=new VRMExpressionManager()

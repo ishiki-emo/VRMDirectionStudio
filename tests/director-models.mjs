@@ -3,8 +3,8 @@ import {spawn} from 'node:child_process'
 import {mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {modelLists} from '../director-models.mjs'
-import {generate} from '../director-cli.mjs'
+import {modelLists} from '../server/director-models.mjs'
+import {generate} from '../server/director-cli.mjs'
 const root=await mkdtemp(join(tmpdir(),'studio-model-test-'))
 try{
  const env={CODEX_HOME:root,CLAUDE_CONFIG_DIR:root}

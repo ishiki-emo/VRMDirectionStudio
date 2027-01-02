@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {PerspectiveCamera} from 'three'
-import {handheld,validateHandheld} from '../handheld.js'
+import {handheld,validateHandheld} from '../src/camera/handheld.js'
 const cam=new PerspectiveCamera(35,16/9,.01,200)
 cam.position.set(1,2,3);cam.rotation.set(.2,.1,-.3)
 const pose=()=>[...cam.position.toArray(),...cam.quaternion.toArray()]

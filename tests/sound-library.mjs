@@ -2,10 +2,10 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {presets,checkSE} from '../se-catalog.js'
-import {sounds} from '../director-plan.js'
-import {promptFor} from '../director-cli.mjs'
-import {withStudioSounds} from '../studio-sounds.mjs'
+import {presets,checkSE} from '../src/audio/se-catalog.js'
+import {sounds} from '../src/director/director-plan.js'
+import {promptFor} from '../server/director-cli.mjs'
+import {withStudioSounds} from '../server/studio-sounds.mjs'
 
 presets.forEach((s,i)=>assert.equal(s.id,-1-i))
 assert.deepEqual(presets.slice(0,6).map(s=>s.name),['キラーン','ポン','ツッコミ','ピンポン','しょんぼり','シュッ'])

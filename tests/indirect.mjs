@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import {neutral,validateGrade,colorPipeline} from '../grading.js'
-import {giControls,giLooks} from '../indirect.js'
-import {check} from '../camera-tools.js'
+import {neutral,validateGrade,colorPipeline} from '../src/look/grading.js'
+import {giControls,giLooks} from '../src/look/indirect.js'
+import {check} from '../src/camera/camera-tools.js'
 const legacy={...neutral}
 for(const key of Object.keys(giControls))delete legacy[key]
 validateGrade(legacy)

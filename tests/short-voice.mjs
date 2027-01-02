@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import {voiceRange} from '../voice-range.js'
-import {boundaryCaptions} from '../shorts.js'
-import {resolveCuts} from '../short-tools.js'
+import {voiceRange} from '../src/audio/voice-range.js'
+import {boundaryCaptions} from '../src/timeline/shorts.js'
+import {resolveCuts} from '../src/timeline/short-tools.js'
 const sampleRate=48000,data=new Float32Array(12*sampleRate)
 const say=(a,b)=>{for(let i=a*sampleRate;i<b*sampleRate;i++)data[i|0]=.3*Math.sin(i*.05)}
 for(let i=0;i<data.length;i++)data[i]=.0002*Math.sin(i*1.7)

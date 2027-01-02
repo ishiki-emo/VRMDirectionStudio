@@ -2,8 +2,8 @@ import './example-config.mjs'
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {existsSync} from 'node:fs'
-import {generate,promptFor,parseReply,directorPrompt} from '../director-cli.mjs'
-import {directorSkill,planSchema} from '../director-plan.js'
+import {generate,promptFor,parseReply,directorPrompt} from '../server/director-cli.mjs'
+import {directorSkill,planSchema} from '../src/director/director-plan.js'
 const a={engine:'codex',style:'standard',note:'テスト "$()"',camera:true,captions:true,cues:[{text:'こんにちは',startMs:0,endMs:1500,private:'excluded'}]}
 const plan={rows:[{cue:1,shot:'left',word:'こんにちは',tone:'pink',enter:'pop'}]}
 const shorts={...a,shortPlan:true,skill:directorSkill}

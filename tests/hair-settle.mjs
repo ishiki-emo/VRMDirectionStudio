@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {Object3D} from 'three'
-import {hairSettle} from '../hair-settle.js'
+import {hairSettle} from '../src/avatar/hair-settle.js'
 const root=new Object3D(),scene=new Object3D(),head=new Object3D(),log=[]
 root.add(scene);scene.add(head)
 const model={scene,humanoid:{getRawBoneNode:()=>head},springBoneManager:{reset:()=>log.push('reset'),update:dt=>log.push(dt)}}

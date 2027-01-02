@@ -114,7 +114,7 @@ Claude Codeなら、プロジェクトの `.mcp.json` に次のように書き�
 - [AIにお願いする改造ガイド](docs/REMIX.md)
 - [やりたいことから探す](docs/HOWTO.md)
 - [操作マニュアル](docs/MANUAL.md)
-- [カメラ効果ノート](CAMERA-FX.md)
+- [カメラ効果ノート](docs/CAMERA-FX.md)
 - [同じようなスタジオをAIに一から作ってもらう手順書](docs/how-to-build/README.md)
 - [使っている部品と素材](THIRD-PARTY.md)
 

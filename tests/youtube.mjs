@@ -6,10 +6,10 @@ import {tmpdir} from 'node:os'
 import http from 'node:http'
 import {execFileSync} from 'node:child_process'
 import {setTimeout as delay} from 'node:timers/promises'
-import {youtube} from '../youtube.mjs'
-import {channelId} from '../publish-api.mjs'
-import {nextMorning,automatic} from '../publish-data.mjs'
-import {tools} from '../camera-tools.js'
+import {youtube} from '../server/youtube.mjs'
+import {channelId} from '../server/publish-api.mjs'
+import {nextMorning,automatic} from '../server/publish-data.mjs'
+import {tools} from '../src/camera/camera-tools.js'
 const root=fs.mkdtempSync(path.join(tmpdir(),'ms-publish-'))
 const file=path.join(root,'main.mp4'),short=path.join(root,'short.mp4'),thumbnail=path.join(root,'test.png'),srt=path.join(root,'test.srt')
 for(const f of [file,short,thumbnail])execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=blue:s='+(f===short?'90x160':'160x90'),'-frames:v',f===thumbnail?'1':'50',f])

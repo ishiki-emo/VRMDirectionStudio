@@ -29,7 +29,7 @@ VRMの内蔵、`private/studio-config.json`、AIからの操作（MCP）、字�
 「よく分からない」「こういうことがしたい」は、改造の依頼ではなく使い方の相談です。**コードは変えずに、操作を教えます。**
 
 1. **目的をつかむ**：作りたいもの（静止画、動画、配信）と、今どこまでできているかで案内が変わる。分からないときだけ1つ聞く。推測できるなら、聞く前に最初の一歩を伝える。
-2. **調べる**：`docs/HOWTO.md` の表で当たりを付け、`docs/MANUAL.md` は長いので見出しを検索して、その節だけ読む。ボタン名は `template.html` と `timeline.html` で確かめ、画面の表記のまま「」で書く。記憶や推測で、ないボタンを案内しない。
+2. **調べる**：`docs/HOWTO.md` の表で当たりを付け、`docs/MANUAL.md` は長いので見出しを検索して、その節だけ読む。ボタン名は `src/template.html` と `src/timeline.html` で確かめ、画面の表記のまま「」で書く。記憶や推測で、ないボタンを案内しない。
 3. **教える**：一度に3手くらいまで。どの画面の、どのあたりの、何を押すと、どうなるかを書く。専門用語にはひとこと説明を付ける。終わったら何が見えるはずかを伝え、できたら次へ進む。
 4. **迷子になったら**：画面の画像を貼ってもらう。AI連携（MCP）がつながっていて「AIカメラ」がオンなら、`studio_state` と `studio_preview` で状態を見られる。見えるのは映像で、ボタンの画面ではない。
 5. **代わりにやる**：カメラ、色、字幕、効果音は、つながっていればAIが操作できる。教えてほしいのか、やってほしいのかが曖昧なら、手順を伝えたうえで「代わりにやりましょうか」と添える。
@@ -50,29 +50,29 @@ VRMの内蔵、`private/studio-config.json`、AIからの操作（MCP）、字�
 
 ## 直す場所
 
-編集するのは、ルート直下のJS、`template.html`、`timeline.html`、`build.mjs`、`motion/` です。`MorningStudio.html` はビルドで上書きされるので直接編集しません。
+編集するのは、`src/`（画面側）、`server/`（PC側）、`motion/`、`build.mjs` です。フォルダの役割は `src/README.md` にあります。ルートに新しいプログラムを増やさず、役割の合うフォルダに置きます。`MorningStudio.html` はビルドで上書きされるので直接編集しません。
 
-新しい機能は、できるだけ専用の新しいファイルに書き、既存のファイルにはつなぐ数行だけを足します。元のスタジオの更新を取り込みやすくなります。見た目のCSSは `template.html` か `timeline.html` の `<style>` に置きます。使い方が変わる機能は `docs/MANUAL.md` も直します。
+新しい機能は、できるだけ専用の新しいファイルに書き、既存のファイルにはつなぐ数行だけを足します。元のスタジオの更新を取り込みやすくなります。見た目のCSSは `src/template.html` か `src/timeline.html` の `<style>` に置きます。使い方が変わる機能は `docs/MANUAL.md` も直します。
 
 | やりたいこと | 最初に見る場所 |
 |---|---|
-| 撮影画面のボタンと配置 | `template.html`、`main.js`、`finder.js` |
-| タイムラインの画面と操作 | `timeline.html`、`timeline.js`（ショートカットは `listen('keydown'`） |
-| 演技収録、入力の切り替え | `motion.js`（開始前の秒読みは `countdown.js`）、画面は `timeline.html` の `mcPanel` |
+| 撮影画面のボタンと配置 | `src/template.html`、`src/main.js`、`src/camera/finder.js` |
+| タイムラインの画面と操作 | `src/timeline.html`、`src/timeline/timeline.js`（ショートカットは `listen('keydown'`） |
+| 演技収録、入力の切り替え | `src/avatar/motion.js`（開始前の秒読みは `src/avatar/countdown.js`）、画面は `src/timeline.html` の `mcPanel` |
 | カメラでの読み取り、動きの滑らかさ | `motion/tracking/webcam.ts`、`motion/avatar/rig.ts`、`cameraMotion.ts`、`filter.ts`、`style.ts` |
 | 手と指、足の接地 | `motion/avatar/handRig.ts`、`legIK.ts` |
 | 新しい入力機器や受信方式 | 手本は `motion/vmcBridge.mjs`（受信）、`motion/tracking/vmc.js`（変換）、`studio.mjs` の `upgrade` |
-| 表情 | `face-presets.js`、`motion.js` の `inputs` |
-| 背景 | 手本は `office.js` と `winter-office.js`。切り替えは `main.js` の `changeLocation`、選択肢は `template.html` の `locationPick` |
-| 手持ちGLBの扱い | `glb-stage.js`、`studio-library.mjs` |
-| おまかせ構図、カメラ効果 | `director.js`、`camera-hits.js`、`handheld.js` |
-| 番組テロップ | デザインは `broadcast-tools.js` の `styles`、描画は `broadcast.js` |
-| 字幕の見た目と動き | `subtitle-style.js`、`caption-fx.js` |
-| 重ねるFX | `overlay-clips.js`、`overlay-art.js` |
-| 効果音 | `se-catalog.js`、`timeline-audio.js` |
-| 光、影、線画、色 | `sunlight.js`、`rim.js`、`materials.js`、`ink.js`、`grading.js`、`post.js` |
-| MP4書き出し、OBSへの送信 | `encode.js`、`export-dialog.js`、`spout.js`、`spout.mjs` |
-| AIから操作する道具（MCP） | `camera-tools.js`、`studio-mcp.mjs`、処理は `timeline.js` |
+| 表情 | `src/avatar/face-presets.js`、`src/avatar/motion.js` の `inputs` |
+| 背景 | 手本は `src/stage/office.js` と `src/stage/winter-office.js`。切り替えは `src/main.js` の `changeLocation`、選択肢は `src/template.html` の `locationPick` |
+| 手持ちGLBの扱い | `src/stage/glb-stage.js`、`server/studio-library.mjs` |
+| おまかせ構図、カメラ効果 | `src/director/director.js`、`src/camera/camera-hits.js`、`src/camera/handheld.js` |
+| 番組テロップ | デザインは `src/text/broadcast-tools.js` の `styles`、描画は `src/text/broadcast.js` |
+| 字幕の見た目と動き | `src/text/subtitle-style.js`、`src/text/caption-fx.js` |
+| 重ねるFX | `src/text/overlay-clips.js`、`src/text/overlay-art.js` |
+| 効果音 | `src/audio/se-catalog.js`、`src/audio/timeline-audio.js` |
+| 光、影、線画、色 | `src/look/sunlight.js`、`src/look/rim.js`、`src/look/materials.js`、`src/look/ink.js`、`src/look/grading.js`、`src/look/post.js` |
+| MP4書き出し、OBSへの送信 | `src/export/encode.js`、`src/export/export-dialog.js`、`src/export/spout.js`、`server/spout.mjs` |
+| AIから操作する道具（MCP） | `src/camera/camera-tools.js`、`studio-mcp.mjs`、処理は `src/timeline/timeline.js` |
 
 機能の使い方は `docs/MANUAL.md`、設計の理由とはまりやすい点は `docs/how-to-build/BUILD-GUIDE.md` にあります。
 
@@ -80,7 +80,7 @@ VRMの内蔵、`private/studio-config.json`、AIからの操作（MCP）、字�
 
 - ブラウザで直接できないこと（UDP、USB機器、DLL）は `studio.mjs` のランチャーで受け、127.0.0.1 の WebSocket で画面へ渡す。HTMLを直接開いたときは、使えない理由を画面に出す。
 - プレビューと書き出しは同じ時刻の計算を使う。演出に現在時刻や乱数を使うと、書き出した動画がプレビューと変わる。
-- 収録中の操作の制限は2か所にある。処理は `timeline.js` の `performer.recording`、画面と試験は `data-recording`。待機中などの状態を増やすときは両方を見る。
+- 収録中の操作の制限は2か所にある。処理は `src/timeline/timeline.js` の `performer.recording`、画面と試験は `data-recording`。待機中などの状態を増やすときは両方を見る。
 - 角度や座標は、VRM 0.x と 1.0 で前後の向きが違う。片方だけで確かめない。
 - 冬オフィスの形や色を変えたら、`tools/winter-bake.mjs` で光を焼き直す。
 

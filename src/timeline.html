@@ -1,0 +1,962 @@
+<style>
+#studio #timelineOpen{background:#173a40e8;color:#a8f1e0;font-weight:650}
+#timeline{display:none}
+body[data-edit]>:not(canvas):not(#timeline){display:none!important}
+body[data-edit]{background:#0a1015}
+body[data-edit]>canvas{position:absolute;cursor:grab}
+body[data-edit]>canvas:active{cursor:grabbing}
+body[data-edit] #timeline{
+ --edge:#33404b;--dim:#a1b3c3;--mint:#7ae2cc;--gold:#ffc27d;--tracks:148px;
+ display:grid;position:fixed;inset:0;grid-template:46px minmax(0,1fr) auto / 1fr 254px;
+ color:#e4edf4;font:13px system-ui;pointer-events:none;z-index:5;color-scheme:dark}
+#timeline :is(header,aside,footer){background:#162029;pointer-events:auto}
+#timeline :is(header,.tools,.pair){display:flex;align-items:center;gap:6px}
+#timeline header{grid-column:1/-1;border-bottom:1px solid var(--edge);padding:0 14px;overflow-x:auto}
+#timeline strong{font-size:14px;letter-spacing:.04em}
+#timeline em{font:600 11px system-ui;color:var(--mint);letter-spacing:.14em;margin-right:10px}
+#timeline .push{flex:1}
+#timeline :is(button,select,input){color:inherit;font:12px system-ui;background:#22313e;border:1px solid #394b5a;border-radius:6px;padding:5px 9px;min-height:29px;white-space:nowrap;backdrop-filter:none}
+#timeline button:hover:not(:disabled),#timeline select:hover{background:#35495b;border-color:#73899b}
+#timeline button:disabled{opacity:.4;cursor:default}
+#timeline button.primary{background:var(--mint);color:#102826;border-color:transparent;font-weight:700}
+#timeline button.primary:hover{background:#a4f4e4}
+#timeline :focus-visible{outline:2px solid var(--gold)}
+#timeline input{user-select:text;min-width:0;font-variant-numeric:tabular-nums}
+#timeline aside{overflow:auto;padding:14px;border-left:1px solid var(--edge);scrollbar-width:thin}
+#timeline aside,#timeline aside *{touch-action:pan-y}
+#timeline aside .pair{justify-content:space-between;margin:8px 0}
+#timeline aside input{width:68px}
+#timeline aside label{white-space:nowrap}
+#timeline aside .angles input{flex:1;padding-inline:5px}
+#timeline aside .angles{font-size:12px}
+#tlModes{display:flex;background:#101920;padding:3px;border-radius:8px;gap:2px;margin:10px 0 6px}
+#tlModes button{flex:1;padding:4px 2px;border:0;background:transparent;color:#b8c9d7}
+#tlModes button[aria-pressed=true]{color:#a2f3df;background:#23534f;box-shadow:inset 0 0 0 1px #438778;font-weight:650}
+#timeline #tlCenter{min-height:24px;padding:2px 6px}
+#timeline #tlAction{font-size:12px;color:var(--mint)}
+#timeline #tlHelp{line-height:1.5;margin:5px 0}
+#tlFrom,#tlTo{font:12px Consolas,monospace}
+#timeline aside select{max-width:100%}
+#timeline #tlLighting{padding:0 12px 12px;font-size:12px;scroll-padding-top:92px}
+#tlLightHead{position:sticky;top:0;z-index:2;background:#162029;border-bottom:1px solid #33404b;padding-top:10px}
+#tlLighting .pair:first-child{margin-top:0}
+#tlLighting .row,#tlLighting label{display:flex;align-items:center;gap:5px;margin:9px 0}
+#tlLighting .row{flex-wrap:wrap;justify-content:space-between}
+#timeline #tlLighting button{font-size:12px;padding:5px 7px}
+#tlLighting .looks button,#tlSunTab,#tlMatTab{flex:auto}
+#timeline #tlLighting button.on{background:#23534f;border-color:#438778;color:#a2f3df}
+#timeline #tlLighting input[type=range]{flex:1;min-width:24px;margin:0;padding:0;border:0;accent-color:#7ae2cc;touch-action:none;background:none}
+#timeline #tlLighting input[type=color]{padding:1px;width:52px;min-height:25px;cursor:pointer}
+#tlLighting output{font:12px Consolas,monospace;color:#bcefe3;text-align:right;min-width:44px}
+#tlLighting .tip,#timeline #tlLighting p{color:#b1c3d1;font-size:11px;line-height:1.6}
+#tlLighting h3{font-size:12px;color:#ffda9d;letter-spacing:.06em;margin:14px 0 8px}
+#tlLighting #matType{width:100%}
+#tlLighting #matSelect{margin-bottom:5px}
+#tlLighting #matSaved{color:#92e2cf}
+#tlLighting #matParams label{display:grid;grid-template-columns:1fr auto;gap:0 6px;white-space:normal;margin:8px 0}
+#tlLighting #matParams input[type=range]{grid-area:2/1/3/3;width:100%}
+#tlLighting #matParams input[type=color]{grid-area:1/2}
+#tlLighting #matParams label:has(input[type=color]) output{grid-area:2/1;text-align:left}
+#tlLighting #matParams output{grid-area:1/2;width:auto}
+#tlLighting #shaderRow{flex-wrap:wrap}
+#tlLighting #matShader{width:100%}
+#timeline p{margin:8px 0;color:var(--dim);font-size:12px;line-height:1.65}
+#timeline hr{border:0;border-top:1px solid var(--edge);margin:13px 0}
+#tlPreview{position:relative;min-width:0;min-height:0;overflow:hidden}
+#tlFinder{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;overflow:hidden;container-type:inline-size}
+#tlGridLines,#tlGridLines span{position:absolute;inset:0}
+#tlGridLines span{background:#ffffff82;box-shadow:0 0 2px #0008}
+#tlGridLines .vertical{width:1px;transform:translateX(-.5px)}
+#tlGridLines .horizontal{height:1px;transform:translateY(-.5px)}
+#tlGridLines.safe:before{content:"";position:absolute;inset:5%;border:1px dashed #ffe1aace;filter:drop-shadow(0 0 1px #0009)}
+#tlGridLines:after{content:"";position:absolute;left:50%;top:50%;width:16px;height:16px;transform:translate(-50%,-50%);background:linear-gradient(white,white) center/100% 1px no-repeat,linear-gradient(white,white) center/1px 100% no-repeat;filter:drop-shadow(0 0 1px #000)}
+#tlLensData{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:10px;padding:5px 9px;border-radius:5px;background:#0a131bd1;color:#f5fbff;font:11px system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}
+#tlLensMM{font:600 13px Consolas,monospace;color:#a4f4e4}
+#tlFinder[data-board] #tlLensData{top:auto;bottom:5px}
+#tlLensAngles{border-left:1px solid #ffffff42;padding-left:9px}
+@container(max-width:350px){#tlLensData{display:grid;gap:3px}#tlLensAngles{font-size:10px;padding:0;border:0}}
+@container(max-width:216px){#tlLensAngles{display:none}}
+#timeline #tlFocal{width:64px;padding-inline:5px;color:var(--mint);font-weight:600}
+#timeline #tlPrimes{display:flex;gap:3px;flex:1}
+#timeline #tlPrimes button{padding:3px 1px;flex:1;min-height:27px}
+#timeline #tlLensInfo[aria-pressed=true]{background:#23534f;color:#a2f3df;border-color:#438778}
+#timeline #tlGrid{min-width:0;flex:1;padding-inline:4px}
+#timeline #tlOptics{margin:10px 0 4px;font-size:11px;color:var(--dim)}
+#timeline #tlOptics+div{margin-top:0}
+#tlInk{margin-top:10px;font-size:12px}
+#tlHandheld{margin-top:8px;font-size:12px}
+#tlHandheld summary{cursor:pointer;color:var(--mint);padding:5px 0}
+#timeline #tlHandheld input[type=range]{width:0;flex:1;accent-color:var(--mint);padding:0;touch-action:none}
+#timeline #tlHandheld input[type=checkbox]{width:auto;vertical-align:middle}
+#tlHandheld output{min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+#tlInk summary{cursor:pointer;color:var(--mint);padding:4px 0}
+#tlInk .row{display:flex;gap:6px;margin-top:6px}
+#tlInk input{background:none;padding:0;border:0;min-height:20px}
+#tlInk .tip{font-size:11px;color:var(--dim)}
+:is(#tlCel,#tlSweep){margin-top:6px;font-size:12px}
+:is(#tlCel,#tlSweep) summary{cursor:pointer;color:var(--mint);padding:4px 0}
+:is(#tlCel,#tlSweep) .row{display:flex;gap:4px;margin:6px 0;justify-content:space-between}
+#timeline :is(#tlCel,#tlSweep) button{padding:5px 4px;font-size:11px}
+#timeline :is(#tlCel,#tlSweep) button.on{background:#23534f;color:#a2f3df;border-color:#438778}
+:is(#tlCel,#tlSweep) label{display:flex;gap:5px;align-items:center;margin:5px 0}
+:is(#tlCel,#tlSweep) output{min-width:35px;text-align:right;font-variant-numeric:tabular-nums}
+#timeline :is(#tlCel,#tlSweep) input{padding:0;background:none;border:0;min-height:22px;accent-color:#f5c893}
+:is(#tlCel,#tlSweep) input[type=range]{flex:1;margin:0;touch-action:none}
+:is(#tlCel,#tlSweep) .tip{font-size:11px;line-height:1.6;color:var(--dim)}
+:is(#tlCel,#tlSweep) :is(#haloEditor,#eyeEditor,#sweepEditor) strong{font-size:12px}
+:is(#tlCel,#tlSweep) :is(#haloSwitch,#eyeSwitch,#sweepSwitch){flex:0 0 auto;min-width:80px}
+#timeline #tlDepth :is(input,button,select){padding-inline:5px;min-width:0}
+#timeline #tlDepth input{width:58px;color:var(--mint)}
+#timeline #tlDepth .pair{font-size:12px;margin:6px 0}
+#timeline #tlDepth [aria-pressed=true]{background:#23534f;color:#a2f3df;border-color:#438778}
+body[data-edit][data-picking]>canvas{cursor:crosshair}
+#tlLensDepth{color:#adeee1}
+@container(max-width:500px){#tlLensData{flex-wrap:wrap;max-width:calc(100% - 20px);gap:4px 8px}}
+@media(max-width:700px){#timeline #tlPrimes{display:none}#timeline #tlLensInfo{padding-inline:4px}}
+#tlOverlay{position:absolute;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%)}
+#timeline:not([data-fx]) #tlFxPanel,#timeline[data-fx]:not([data-color]) aside:not(#tlFxPanel),#timeline[data-color] #tlFxTab{display:none}
+#timeline:is([data-fxtracks],[data-sounds]) #tlLane{height:auto!important;align-self:stretch}
+#timeline[data-mix] aside:not(#tlMixPanel),#timeline[data-color] #tlMixTab{display:none}
+#tlMixRow{height:54px;flex-direction:column;justify-content:space-around}
+#tlMixRow button{width:100%}
+#tlMixRowse,#tlMixAddse,#tlMixStar,#tlFlashSound{color:#ffd99c}
+#tlMixRowbgm,#tlMixAddbgm{color:#95dfeb}
+#tlMixRail{position:absolute;bottom:0;width:100%;height:54px;background:linear-gradient(#302822 26px,#44505a 26px 27px,#152e34 27px)}
+#timeline[data-sounds] #tlFxRail{bottom:54px}
+#tlMixRail button{position:absolute;top:2px;background:#724825;border:1px solid #e6ac63;border-radius:4px;min-height:0;height:23px;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:0 7px;font-size:11px;cursor:grab;touch-action:none}
+#tlMixRail button[data-track=bgm]{top:29px;background:#195261;border-color:#54adbd}
+#tlMixRail button[aria-pressed=true]{outline:2px solid #ffdc97;outline-offset:-2px;z-index:1}
+#tlMixRail button b{position:absolute;inset-block:0;width:18%;max-width:7px;background:#ffffff35;cursor:ew-resize}
+#tlMixStar,#tlMixList,#tlFlashSound{width:100%;margin:6px 0}
+#tlMixPanel .pair button{flex:1}
+#tlMixPanel label{font-size:12px}
+#tlMixInfo{overflow-wrap:anywhere;color:var(--mint)}
+#timeline #tlMixPanel input[type=range]{width:0;flex:1;accent-color:var(--mint);padding:0;touch-action:none}
+#timeline #tlMixLoop{width:auto;min-height:0;vertical-align:middle}
+#tlMixPanel output{min-width:36px;text-align:right}
+#tlMixer{padding:8px 10px;border:1px solid #44656b;border-radius:8px;background:#10212a;margin:10px 0}
+#tlMixer summary{cursor:pointer;color:var(--mint);font-weight:700}
+#tlMixer .bus span{width:48px}
+#tlMixer .bus output{min-width:46px;font:12px Consolas;color:#84e6cd}
+#timeline #tlMixer input[type=checkbox]{width:auto;min-height:0;vertical-align:middle}
+#tlMixResult,#tlMasterResult{white-space:pre-line;line-height:1.7;font-size:12px;color:var(--mint)}
+#tlMixer p{line-height:1.6;font-size:11px}
+#timeline[data-fx] #tlCaption{pointer-events:none}
+#timeline #tlFxPanel input[type=color]{padding:2px}
+#tlFxRow{height:54px;color:#82e8fa;flex-direction:column;justify-content:space-around}
+#tlFxRow button{width:100%;color:#9ae6f3}
+#tlFxRail{position:absolute;bottom:0;width:100%;height:54px;background:repeating-linear-gradient(#122332 0 26px,#314250 26px 27px)}
+#tlFxRail button{position:absolute;background:#1d5262;border:1px solid #3e899b;border-radius:4px;min-height:0;height:23px;overflow:hidden;text-overflow:ellipsis;text-align:left;padding:0 5px;font-size:11px;cursor:grab;touch-action:none}
+#tlFxRail button[data-lane="2"]{background:#523f71;border-color:#8970aa}
+#tlFxRail button[aria-pressed=true]{border-color:#ffdb87;box-shadow:inset 0 0 0 1px #ffdb87;z-index:1}
+#tlFxRail button b{position:absolute;top:0;bottom:0;width:20%;max-width:8px;background:#ffffff2d;cursor:ew-resize}
+#tlFxGrip{position:absolute;transform:translate(-50%,-50%);width:38px;height:38px;color:white;background:#16314094;border:1px dashed white;border-radius:50%;pointer-events:auto;cursor:move;display:grid;place-items:center;font-size:22px;touch-action:none}
+#tlFxLibrary{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#tlFxLibrary [data-effect=lensFlash]{grid-column:1/-1;color:#cceeff}
+#tlFlashOptions{font-size:12px}
+#tlMediaRow{height:54px;flex-direction:column;justify-content:space-around}
+#tlMediaRow button{width:100%;color:#ffcf98}
+#timeline[data-assets] #tlFxRail{height:108px}
+#tlFxRail button[data-lane="3"]{background:#73401d;border-color:#e59b55}
+#tlFxRail button[data-lane="4"]{background:#704054;border-color:#c689a8}
+#tlMediaShelf{padding:8px;border:1px solid #725039;border-radius:8px;background:#251f1e;margin-bottom:8px}
+#timeline #tlMediaImport{color:#ffd2a2;width:100%;background:#553a2a;border-color:#855f43}
+#tlMediaShelf select{width:100%;margin-top:6px}
+#tlMediaThumb{width:66px;height:46px;border-radius:4px;background:repeating-conic-gradient(#53616c 0 25%,#293842 0 50%) 0 0/12px 12px}
+#tlMediaDetail{flex:1;font-size:11px;color:#dfd2be}
+#timeline #tlMediaOptions input[type=checkbox]{width:14px;min-height:14px;vertical-align:middle;accent-color:var(--mint)}
+#timeline #tlMediaOptions .pair button{flex:1}
+#timeline #tlMediaFade{width:65px}
+#timeline #tlMediaEnd{width:100%}
+#tlBuiltins summary{cursor:pointer;color:var(--mint);padding:4px 0 7px}
+#timeline #tlFxLibrary button{font-size:11px;padding:4px;text-align:left}
+#tlFxLibrary span{display:inline-block;width:22px;font-size:14px;font-weight:bold;text-align:center;margin-right:3px}
+#tlFxPanel select{min-width:0;max-width:100%}
+#timeline #tlFxPanel input[type=range]{flex:1;width:0;padding:0;min-height:20px;accent-color:var(--mint);touch-action:none}
+#tlFxPanel output{width:35px;color:var(--mint);font:12px Consolas;text-align:right}
+#tlFxPanel label{font-size:12px}
+#tlBroadcast{border:1px solid #447680;border-radius:8px;padding:8px;background:#142d36;margin-bottom:9px}
+#tlBroadcast summary{color:var(--mint);cursor:pointer;font-weight:700}
+#timeline #tlBroadcast input[type=text]{width:55%;padding-inline:5px}
+#timeline #tlBroadcast input[type=checkbox]{width:auto;vertical-align:middle}
+#timeline #tlBroadcast input[type=number]{width:62px;margin-left:auto}
+#timeline #tlBroadcast label{gap:3px}
+#tlFxPanel .pair input[type=number]{width:80px}
+#tlFxPanel .pair button{padding-inline:5px}
+#timeline:not([data-color]) :is(#tlGrade,#tlDeck,#tlScrub,#tlCompare,#tlBypass,#tlSplit),
+#timeline[data-color] :is(aside:not(#tlGrade),#tlTracks,#tlMinus,#tlFit,#tlPlus,.foot #tlPan){display:none}
+#timeline[data-color] #tlDeck{display:grid;grid-template-columns:minmax(540px,1.5fr) minmax(345px,1fr);height:clamp(196px,27vh,292px);background:#101922;border-block:1px solid var(--edge);overflow:auto;touch-action:pan-x}
+#tlWheels{display:grid;grid-template-columns:repeat(4,1fr);padding:8px 0}
+#tlWheels section{display:flex;align-items:center;justify-content:space-evenly;flex-direction:column;border-right:1px solid var(--edge);gap:3px}
+#tlWheels canvas{width:min(12vw,17vh,188px);min-width:95px;max-width:90%;aspect-ratio:1;cursor:crosshair;touch-action:none}
+#timeline #tlWheels button{color:#e2edf5;background:transparent;border:none;min-height:20px;padding:0;font-weight:650}
+#tlWheels span{color:var(--dim);font-weight:400;margin-left:6px;font-size:11px}
+#tlWheels label{display:flex;align-items:center;width:86%;gap:5px}
+#timeline :is(#tlGrade,#tlWheels) input[type=range],#timeline #tlScrub,#timeline #tlSplit{flex:1;width:0;min-height:18px;padding:0;accent-color:var(--mint);touch-action:none}
+#timeline #tlSplit{max-width:110px;min-width:55px}
+#timeline #tlScrub{max-width:42vw;min-width:100px}
+#tlGrade output,#tlWheels output{color:var(--mint);font:12px Consolas,monospace;min-width:34px;text-align:right}
+#timeline #tlGrade label{font-size:12px;margin:11px 0}
+#tlGrade .lut{padding:8px;background:#101922;border-radius:6px;overflow-wrap:anywhere}
+#timeline #tlGrade .pair button{flex:1;padding:5px}
+#timeline #tlGrade strong{font-size:13px}
+#timeline #tlGrade p{font-size:11px}
+#timeline #tlAirGrid{display:grid;grid-template-columns:1fr 1fr;gap:26px 8px;padding:8px;border-radius:10px}
+#timeline #tlAirGrid label{display:flex;align-items:center;gap:5px;background:#0a1724dc;border-radius:6px;padding:3px 6px;margin:0;width:max-content;color:white}
+#timeline #tlAirGrid label:nth-child(even){justify-self:end;flex-direction:row-reverse}
+#timeline #tlAirGrid input{cursor:pointer;width:32px;height:26px;padding:0;border:0;background:none}
+#timeline #tlAirChoice{flex:2;min-width:0}
+#tlScopes{display:grid;grid-template-rows:31px minmax(0,1fr);padding:8px 14px 10px;gap:6px;min-height:0}
+#tlScopes span{color:var(--dim);font:11px Consolas,monospace}
+#tlScope{width:100%;height:100%;border-radius:5px}
+#tlGuide{position:absolute;border-left:1px solid white;box-shadow:0 0 3px #101820;pointer-events:none}
+#tlGuide:before,#tlGuide:after{position:absolute;top:10px;padding:4px 7px;border-radius:4px;background:#101922cf;font:11px system-ui}
+#tlGuide:before{content:'Before';right:8px}
+#tlGuide:after{content:'After';left:8px}
+#timeline #tlColorTab:before{content:'';display:inline-block;width:12px;height:12px;border-radius:50%;background:conic-gradient(#ffc375,#f87583,#cb85ff,#69b9ff,#72ebbc,#ffc375);vertical-align:-2px;margin-right:5px}
+#tlCaption{position:absolute;pointer-events:none}
+#timeline[data-captions] #tlCaption{pointer-events:auto;cursor:move;touch-action:none}
+#timeline[data-captions] #tlCaption:hover{outline:1px dashed var(--mint);outline-offset:2px}
+#timeline #tlStyle .pair{font-size:12px}
+#timeline #tlStyle input[type=range]{width:0;flex:1;accent-color:var(--mint);padding:0}
+#timeline #tlStyle input[type=color]{width:44px;padding:1px 3px;cursor:pointer}
+#timeline #tlStyle output{min-width:35px;font:12px Consolas,monospace;text-align:right;color:var(--mint)}
+#timeline #tlStyle select{width:100%}
+#timeline #tlEffects select,#timeline #tlMotion{min-width:0;flex:1}
+#timeline #tlStyle .positions button{flex:1;padding-inline:3px}
+#timeline #tlStyleHint{color:var(--mint)}
+#tlEmphasis{border-block:1px solid var(--edge);margin:9px 0;padding:7px 0}
+#tlEmphasis summary{color:var(--gold);cursor:pointer;font-weight:650}
+#timeline #tlStyle .fontPick select{flex:1;min-width:0}
+#timeline #tlStyle .fontPick button{color:var(--mint)}
+#tlFonts{pointer-events:auto;margin:auto;color:#edf6ff;background:#14202b;border:1px solid #3e5666;border-radius:16px;padding:20px;width:min(970px,94vw);box-shadow:0 20px 64px #0008}
+#tlFonts::backdrop{background:#060d16aa}
+#tlFonts .pair{gap:10px}
+#tlFonts #tlFontTitle{font-size:18px}
+#tlFonts input{flex:1}
+#tlFontGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:10px;max-height:57vh;overflow:auto;scrollbar-width:thin;touch-action:pan-y}
+#timeline #tlFontGrid button{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:10px;background:#1d303e;border-radius:9px;touch-action:pan-y}
+#tlFontGrid span{text-align:left;overflow:hidden;text-overflow:ellipsis}
+#tlFontGrid small{color:var(--mint)}
+#tlFontGrid canvas{width:100%;grid-column:1/-1;margin-top:7px;pointer-events:none}
+#timeline #tlFontGrid button:is(:hover,[aria-pressed=true]){border-color:var(--mint);background:#224048}
+#tlFonts .search{margin:16px 0 8px}
+#tlFontInfo{color:var(--dim);font-size:12px}
+#tlWords{width:100%;resize:vertical;user-select:text;touch-action:auto;line-height:1.6;padding:7px;background:#0b131a;color:white;border:1px solid var(--edge);border-radius:6px}
+#tlWords::selection{background:#f9c973;color:#111}
+#timeline #tlUseColor{width:15px;margin:0;accent-color:var(--mint)}
+#tlMarks button{max-width:100%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;margin:2px}
+#timeline .foot button{min-height:23px;padding:2px 8px}
+#timeline #tlSrtBtn{color:var(--mint)}
+#timeline [hidden]{display:none!important}
+#timeline #mcTabs button{flex:1 0 auto;padding-inline:3px}
+@media(max-width:970px){#timeline #mcTabs{display:grid;grid-template-columns:1fr 1fr}}
+#timeline #lipPanel input[type=range]{width:45%;padding:0;accent-color:#8bc6ff}
+#timeline #lipPanel input[type=checkbox]{width:16px;margin:0;accent-color:#8bc6ff}
+#timeline #lipPanel label{font-size:12px;display:flex;align-items:center;gap:4px}
+#lipPanel output{font:12px Consolas,monospace;min-width:36px;text-align:right;color:#aacff5}
+#lipRouting{background:#10212e;border:1px solid #365066;border-radius:8px;padding:9px;margin:10px 0}
+#lipRouting summary{cursor:pointer;color:#a6deff;font-weight:600}
+#timeline #lipRouting select{width:100%;min-width:0;padding:5px 3px}
+#timeline #lipRouting p{font-size:11px;overflow-wrap:anywhere}
+#timeline #lipRouting button{padding:4px 6px;font-size:12px}
+#lipVowels button{touch-action:none;min-width:30px}
+#timeline #lipVowels button:active{background:#a6deff;color:#142431}
+#lipRouting .pair{min-width:0}
+#lipRouting #lipSaveNote{color:#91e1cd}
+#faceCheck{background:#10212e;border:1px solid #365066;border-radius:8px;padding:9px;margin:10px 0}
+#faceCheck summary{cursor:pointer;color:#a6deff;font-weight:600}
+#timeline #faceCheck p{font-size:11px}
+#faceCheckRows{max-height:340px;overflow-y:auto;scrollbar-width:thin;padding-right:4px}
+#faceCheckRows strong{display:block;font-size:11px;color:#8fb0c8;margin:8px 0 2px}
+#timeline #faceCheckRows label{justify-content:flex-start;margin:0;min-height:26px}
+#timeline #faceCheckRows input{width:36%;margin:0;flex:none}
+#faceCheckRows label span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#faceCheckRows label.on span{color:#a6deff;font-weight:600}
+#lipBars{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:9px 0}
+#lipBars div{font-weight:600;text-align:center;border-radius:5px;padding:6px 0;color:#fff;background:#0e171e;box-shadow:inset 0 -3px var(--v)}
+#timeline #lipButtons{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:9px 0}
+#timeline #lipButtons button{padding:3px 0;border-bottom:2px solid var(--v)}
+#timeline[data-lips] #tlLane{height:178px}
+#timeline[data-lips] #tlNames{grid-template-rows:34px 62px 48px 34px}
+#timeline[data-motion][data-lips] #tlLane{height:212px}
+#timeline[data-motion][data-lips] #tlNames{grid-template-rows:34px 62px 48px 34px 34px}
+#timeline #mcPanel label{display:flex;gap:4px;align-items:center}
+#timeline #mcPanel input[type=checkbox]{width:15px;margin:0;accent-color:var(--mint)}
+#timeline #mcPanel select{min-width:0;max-width:62%}
+#timeline #mcPanel #mcDevice{width:100%;max-width:100%;text-overflow:ellipsis}
+#timeline #mcPanel #mcScan{font-size:11px;padding:3px 7px}
+#timeline #mcCamState,#timeline #mcListState{overflow-wrap:anywhere;margin:5px 0}
+#timeline #mcPanel summary{cursor:pointer;padding:6px 0;color:var(--mint)}
+#timeline #mcPanel details{border-top:1px solid var(--edge);margin-top:7px}
+#timeline #mcPanel input[type=range]{width:54px;padding:0;accent-color:var(--mint)}
+#timeline #mcPanel .map select{flex:1;max-width:44%}
+#timeline #mcPanel .map{font-size:11px;gap:3px}
+#timeline #mcRecord{width:100%;background:#a9354b;border-color:#d85572;font-weight:bold;margin-top:6px}
+#timeline #mcLog{color:#9ce5d9}
+#timeline #mcTake{max-width:110px}
+#timeline #mcPanel progress{width:46px;height:5px;accent-color:var(--mint)}
+#timeline[data-motion] #tlLane{height:178px}
+#timeline[data-motion] #tlNames{grid-template-rows:34px 62px 48px 34px}
+#timeline[data-recording] :is(header,aside> :not(#mcPanel),#mcPanel>:not(#mcRecord,#mcLog),footer){pointer-events:none;opacity:.65}
+#timeline[data-recording] #mcRecord{position:sticky;top:0;z-index:2}
+#timeline #mcCount{position:absolute;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none;color:#fff;font:800 min(38vh,24vw)/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-text-stroke:.05em #10161dcc;paint-order:stroke fill;text-shadow:0 .03em .12em #000a}
+#timeline #mcCount[hidden]{display:none}
+#timeline footer{grid-column:1/-1;border-top:1px solid var(--edge)}
+#timeline .tools{padding:7px 12px;overflow-x:auto;scrollbar-width:thin;touch-action:pan-x}
+#timeline .tools>*{flex-shrink:0}
+#tlTime{font:600 16px ui-monospace,Consolas,monospace;color:var(--mint);letter-spacing:.02em}
+#tlEnd,#tlStatus{color:var(--dim);font:12px system-ui}
+#timeline #tlPlay{width:41px}
+#tlTracks{display:grid;grid-template-columns:var(--tracks) minmax(0,1fr);border-block:1px solid var(--edge)}
+#tlNames{display:grid;grid-template-rows:34px 62px 48px;background:#1c2935}
+#tlNames>div{border-bottom:1px solid var(--edge);display:flex;align-items:center;gap:5px;padding:0 10px;min-width:0}
+#tlNames span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#tlNames button{padding:3px 6px;min-height:24px}
+#tlLane{height:144px;position:relative;overflow:hidden;background:#0f171f;cursor:crosshair}
+#tlLane svg,#tlKeys,#tlShade{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#tlLane text{font:11px Consolas,monospace;fill:#c0cedb}
+#tlDrop{position:absolute;top:50px;left:50%;transform:translateX(-50%);color:var(--mint)}
+#tlLane .key{pointer-events:auto;position:absolute;top:105px;width:28px;margin-left:-14px;padding:0;background:none;border:0;color:var(--gold);font-size:17px;cursor:ew-resize}
+#tlLane .key.selected{color:white;text-shadow:0 0 7px #ffac50;outline:1px solid #ffc27d99}
+#timeline #tlKeys .hit{pointer-events:auto;position:absolute;top:96px;height:11px;min-height:0;background:#66e5da;color:#102737;cursor:ew-resize;padding:0;border:0;border-radius:3px;font:bold 10px/11px system-ui;overflow:hidden;white-space:nowrap}
+#tlHitButtons{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:8px}
+#timeline #tlHitButtons button{font-size:12px;padding:5px 2px}
+#timeline #tlHitButtons button[aria-pressed=true]{background:#205a56;border-color:var(--mint);color:white}
+#timeline #tlHitGroup{flex:1;width:0}
+#timeline #tlHits input[type=checkbox]{width:auto;vertical-align:middle;accent-color:var(--mint)}
+#timeline #tlHitNote{line-height:1.5;color:#afe2e2;min-height:3em;margin:6px 0}
+#timeline #tlHitPower{flex:1;width:0;padding:0;accent-color:var(--mint)}
+#timeline #tlAim{border-top:1px solid #ffffff24;margin-top:10px;padding-top:5px}
+#timeline #tlAim select,#timeline #tlAim input{flex:1;width:0;accent-color:var(--mint)}
+#timeline #tlAim output{width:39px;text-align:right;font-variant-numeric:tabular-nums}
+#timeline #tlAim label{width:57px}
+#tlCursor{position:absolute;top:0;bottom:0;width:2px;background:#ff726f;pointer-events:none;box-shadow:0 0 5px #0008}
+#tlCursor:before{content:"";position:absolute;left:-5px;border:6px solid transparent;border-top:10px solid #ff726f}
+#tlLane .handle{position:absolute;top:0;color:#97ffe5;background:#21483f;border:0;padding:0 3px;min-height:15px;font:bold 11px Consolas,monospace;cursor:ew-resize}
+#timeline .foot{display:flex;padding:4px 12px;gap:12px;align-items:center}
+#tlStatus{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#timeline #tlPan{width:28%;min-height:15px;padding:0;accent-color:var(--mint)}
+#tlKeyInfo{color:var(--gold)}
+#tlExportBox{pointer-events:auto;color:#e4edf4;background:#162029;border:1px solid #425563;border-radius:14px;padding:22px;width:min(372px,83vw);box-shadow:0 12px 50px #0006}
+#tlExportBox::backdrop{background:#060e1680}
+#tlExportBox h2{font:650 18px system-ui;margin:0 0 14px}
+#tlExportBox label{display:flex;align-items:center;gap:8px;margin:5px 0}
+#tlExportBox input{accent-color:var(--mint)}
+#tlExportBox p{color:#b4c4cf;margin:10px 0}
+#tlExportBox #tlSpec{background:#0f1820;border-radius:8px;padding:10px 12px;white-space:pre-line;color:var(--mint);font-variant-numeric:tabular-nums}
+#tlExportBox progress{accent-color:var(--mint)}
+#tlExportBox a{color:var(--mint)}
+#tlExportBox .pair{justify-content:flex-end;margin-top:16px}
+#timeline .publish{pointer-events:auto;color:#e4edf4;background:#162029;border:1px solid #425563;border-radius:14px;padding:20px;width:min(650px,90vw);max-height:85vh;overflow:auto}
+#timeline .publish::backdrop{background:#080e18ab}
+#timeline .publish h2{font-size:18px;margin:0}
+#timeline .publish .pair{margin:9px 0}
+#timeline .publish p{line-height:1.65;color:#adc2d2}
+#timeline #tlDirector{border-color:#458b85;color:var(--mint)}
+#timeline #tlDirectorBox{width:min(750px,90vw)}
+#tlDirectorBox .pair{flex-wrap:wrap;gap:12px}
+#tlDirNote{width:100%;box-sizing:border-box;resize:vertical;border-radius:7px;background:#0c161e;color:#edf4ff;padding:10px;border:1px solid #435768;font:14px/1.5 system-ui}
+#tlDirList{max-height:26vh;overflow:auto}
+#tlDirReview{border-top:1px solid var(--edge);padding-top:4px}
+#tlDirReviewStatus{color:var(--gold);line-height:1.65}
+#tlDirImages{max-height:38vh;overflow:auto}
+#tlDirGrade{margin:10px 0;border-top:1px solid var(--edge);padding-top:10px;font-size:13px;line-height:1.65}
+#tlDirGrade summary{color:var(--mint);cursor:pointer;font-weight:bold}
+#timeline #tlDirGradeNote{width:100%;box-sizing:border-box;margin:6px 0}
+#tlDirGradeStatus{color:var(--gold);overflow-wrap:anywhere}
+#tlDirGradeImages{max-height:45vh;overflow:auto}
+#tlDirGradeImages section{display:flex;gap:8px;margin:8px 0}
+#tlDirGradeImages figure{margin:0;flex:1;min-width:0;text-align:center;background:#0b131b}
+#tlDirGradeImages figcaption{font-size:11px;padding:4px}
+#tlDirGradeImages canvas{display:block;width:100%;max-height:260px;object-fit:contain}
+#timeline #tlDirGradeUse{width:auto;accent-color:var(--mint)}
+#tlDirImages section{display:grid;grid-template-columns:39% 1fr;align-items:center;gap:8px;border-bottom:1px solid var(--edge);padding:10px 0}
+#tlDirImages section.corrected{grid-template-columns:1fr 1fr}
+#tlDirImages section.corrected div{grid-column:1/-1}
+#tlDirImages figure{margin:0;background:#0b131b;text-align:center;border-radius:7px;overflow:hidden}
+#tlDirImages canvas{display:block;width:100%;max-height:260px;object-fit:contain}
+#tlDirImages figcaption{font-size:12px;padding:4px}
+#tlDirImages label{float:right;display:flex;align-items:center;cursor:pointer;gap:6px}
+#tlDirImages input{accent-color:var(--mint)}
+#tlDirImages b{color:var(--mint);display:block;margin-bottom:4px}
+#tlDirImages span{line-height:1.6;overflow-wrap:anywhere}
+#timeline #tlDirEvaluate{border-color:#83bfbd;color:var(--mint)}
+#timeline #tlDirTracks{padding:10px 12px;background:#101923;border-radius:9px;gap:10px 18px}
+#tlDirTracks label{display:flex;align-items:center;gap:4px;cursor:pointer}
+#tlDirTracks input{accent-color:var(--mint)}
+#tlDirOptions p{margin:8px 0;font-size:12px}
+#timeline #tlDirModel,#timeline #tlDirModelId{flex:1;min-width:120px;max-width:100%}
+#tlDirModelNote{color:var(--dim)}
+#timeline #tlDirSkillLabel{display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--mint);font-weight:700}
+#timeline #tlDirSkill{width:auto;accent-color:var(--mint)}
+#tlDirList>div{display:grid;grid-template-columns:68px 1fr 1.25fr;align-items:center;gap:10px;padding:10px 5px;border-bottom:1px solid var(--edge);overflow-wrap:anywhere}
+#tlDirList small{color:#97afc0;font-variant-numeric:tabular-nums}
+#tlDirStatus{color:var(--mint);padding:6px 0}
+#timeline #tlSrtBox{width:min(830px,91vw)}
+#tlSrtBox .pair{flex-wrap:wrap}
+#tlSrtBox textarea{resize:vertical;box-sizing:border-box;width:100%;color:#edf6ff;background:#0f1820;border:1px solid #405362;border-radius:7px;padding:9px;font:14px/1.5 system-ui}
+#tlSrtBox input[type=number]{width:85px;font-variant-numeric:tabular-nums}
+#tlSrtRows{max-height:43vh;overflow:auto}
+#tlSrtRows section{display:grid;align-items:center;gap:10px;grid-template-columns:105px 1fr 1fr 44px;padding:8px;border-bottom:1px solid var(--edge)}
+#tlSrtRows small{color:#adc2d2;overflow-wrap:anywhere}
+#tlSrtRows .review{background:#442f1f;border-left:3px solid var(--gold)}
+#tlSrtRows .review small{color:var(--gold)}
+#tlSrtReport{color:var(--mint)}
+#tlShortRows{max-height:40vh;overflow:auto}
+#timeline #tlShortBox{width:min(940px,95vw);max-height:92vh;overflow:auto}
+#tlShortAI{padding:12px;background:#102126;border:1px solid #37525a;border-radius:10px;margin:8px 0 16px}
+#tlShortProgress{color:#9de9d7;overflow-wrap:anywhere}
+#tlShortIdeas{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:10px}
+#tlShortIdeas section{display:flex;flex-direction:column;gap:9px;overflow-wrap:anywhere;border-radius:9px;padding:14px;background:#213440;line-height:1.55}
+#tlShortIdeas strong{font-size:17px;color:white}
+#tlShortIdeas small{color:#ffda93;font:12px system-ui;letter-spacing:normal}
+#tlShortIdeas span{color:#d3e0ed;font-size:12px}
+#timeline #tlShortIdeas button{margin-top:auto;background:#276153;color:#fff}
+#tlShortRows input{width:85px}
+#tlShortRows span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+#tlShortCue,#tlShortTitle{flex:1;min-width:0}
+#tlShortTotal{color:var(--mint);font-variant-numeric:tabular-nums}
+@media(max-width:1020px){#timeline header em{display:none}}
+@media(max-height:640px){#timeline aside{padding:9px}#timeline aside .pair{margin:4px 0}#timeline hr{margin:7px 0}}
+@media(max-width:970px){body[data-edit] #timeline{grid-template-columns:1fr 211px;--tracks:117px}#timeline .extra{display:none}#timeline .tools{gap:3px}#timeline :is(button,select){padding-inline:6px}}
+@media(max-width:700px){#timeline header{overflow:auto;touch-action:pan-x}#timeline header>*{flex-shrink:0}body[data-edit] #timeline{--tracks:94px;grid-template-columns:1fr 178px}#timeline aside{padding:6px}}
+</style>
+<section id="timeline" aria-label="タイムライン編集">
+<header>
+<strong>Morning Studio</strong><em>TIMELINE</em>
+<select id="tlAspect" aria-label="画面比率"><option value="screen">元の比率</option><option value="wide">横 16:9</option><option value="portrait">縦 9:16</option></select>
+<select id="tlFPS" aria-label="フレームレート"><option>24 fps</option><option selected>30 fps</option><option>60 fps</option></select>
+<div class="push"></div>
+<button id="tlFxTab" aria-pressed="false">✦ FX</button>
+<button id="tlMixTab" aria-pressed="false">♫ SE・BGM</button>
+<button id="tlLightTab" aria-pressed="false" title="太陽・人物EV・リムライト・VRMマテリアル">☀ 照明・素材</button>
+<button id="tlColorTab" aria-pressed="false">カラー</button>
+<button id="tlBypass" aria-pressed="false" title="確認用。書き出しでは補正を適用">一時無効</button>
+<button id="tlCompare" aria-pressed="false">左右比較</button>
+<input type="range" id="tlSplit" min="5" max="95" value="50" aria-label="比較位置" hidden>
+<button id="mcDevices" style="color:#ffaeab" hidden>入力を切断</button>
+<button id="tlDirector" hidden>✦ AI 演出</button>
+<button id="tlAI" hidden aria-pressed="false" title="オンの間だけ、MCPから構図操作・画像とスコープの取得・カラー補正・字幕と FX の編集・SE・映像素材の名前の確認と配置・書体の確認と変更・番組テロップとデザインの編集を許可します">AIカメラ OFF</button>
+<select id="tlTimeOfDay" hidden title="ロビーの時間帯" aria-label="ロビーの時間帯"></select>
+<select id="tlDecor" hidden title="部屋の飾り。プロジェクトに保存され、動画にも映ります" aria-label="部屋の飾り"><option value="none">飾りなし</option><option value="newyear">🎍 お正月</option></select>
+<button id="tlLook" hidden title="同じカメラと演技で背景を切り替えます。表示中の背景で保存・出力します"></button>
+<button id="tlRegisterOpen" hidden>登録</button>
+<button id="tlNew">新規</button><button id="tlOpen">開く</button><button id="tlSave" class="primary">保存</button>
+<button id="tlSaveAs" title="名前を付けて保存（Ctrl+Shift+S）">別名保存</button>
+<button id="tlProjectCopy" title="保存先を変えずにコピーをダウンロード" aria-label="コピーをダウンロード">↓</button>
+<button id="tlShort">ショート作成</button><button id="tlSwap" hidden>マスターへ</button>
+<button id="tlExport" title="IN から OUT までを MP4 に書き出す">動画書き出し</button>
+<button id="tlYouTubeOpen" hidden>YouTube 投稿</button>
+<button id="tlClose" title="編集内容はこのページ内に保持します（Esc）">撮影に戻る ×</button>
+<input type="file" id="tlFile" accept=".json" hidden><input id="tlAudio" type="file" accept="audio/*,.wav" hidden>
+</header>
+<div id="tlPreview"><canvas id="tlOverlay" hidden></canvas><canvas id="tlCaption" hidden></canvas>
+<div id="tlFinder" aria-hidden="true"><div id="tlGridLines" hidden></div><div id="tlLensData"><span id="tlLensMM"></span><span id="tlLensDepth"></span><span id="tlLensAngles"></span></div></div>
+<div id="tlGuide" hidden></div><div id="tlFxGrip" title="ドラッグでFXを移動" hidden>✥</div></div>
+<dialog id="tlRegister" class="library" aria-label="ライブラリ登録">
+<div class="row"><h2>ライブラリ登録</h2><button id="regClose">閉じる ×</button></div>
+<div class="row"><label>登録する内容<select id="regKind"><option value="templates">番組テンプレート</option><option value="stages">ステージ設定</option><option value="profiles">衣装の調整値</option></select></label><label>登録 ID<input id="regId" maxlength="64" placeholder="例　morning_summer"></label></div>
+<div class="row" id="regDefaults"><label>標準ステージ<select id="regStage"></select></label><label>標準衣装<select id="regVrm"></select></label></div>
+<p id="regHint"></p><p id="regStatus" role="status"></p>
+<div class="row"><label><input type="checkbox" id="regReplace"> 同じ ID の設定を更新</label><button class="primary" id="regSave">登録する</button></div>
+</dialog>
+<dialog id="tlDirectorBox" class="publish" aria-label="AI ディレクター">
+<div class="pair"><h2>✦ AI ディレクター</h2><div class="push"></div><button id="tlDirClose">閉じる ×</button></div>
+<div id="tlDirOptions">
+<div class="pair"><select id="tlDirEngine" aria-label="担当 AI"><option value="codex">Codex CLI</option><option value="claude">Claude Code</option></select>
+<select id="tlDirStyle" aria-label="演出方針"><option value="standard" data-setting="{show}標準">番組の標準</option><option value="soft">穏やか</option><option value="comic">コミカル</option></select>
+</div>
+<div class="pair" id="tlDirModelRow">
+<label for="tlDirModel">モデル</label>
+<select id="tlDirModel"><option value="">CLI 既定</option></select>
+<input hidden id="tlDirModelId" type="text" autocomplete="off" maxlength="124" aria-label="モデルID" placeholder="モデルID">
+<button id="tlDirModelRefresh" title="このPCのCLIが保存した候補を再読み込み">一覧を再読込</button>
+</div>
+<p id="tlDirModelNote"></p>
+<label id="tlDirSkillLabel"><input id="tlDirSkill" type="checkbox" checked><span data-setting="{director}">番組ディレクター</span></label>
+<p>オンにすると番組の演出ルールを AI に渡します。説明は穏やかに、オチはカメラと音で強調。構図チェックでは顔と見出しの重なりを優先します。</p>
+<div class="pair" id="tlDirTracks">
+<label><input type="checkbox" id="tlDirCamera" checked> カメラ</label>
+<label title="1カットごとにゆっくり動き続け、話の切れ目でカットを切ります。横版専用"><input type="checkbox" id="tlDirFlow" checked> 流れるカメラワーク</label>
+<label title="オフのときは手動キーと、チャット経由で付けたキーを残します"><input type="checkbox" id="tlDirReplace"> 手動キーも消してカメラを作り直す</label>
+<label title="スポット演出と併用すると、台詞に合わせたズームの着地点を字幕枠と番組テロップから調整します"><input type="checkbox" id="tlDirYouTube"> YouTube向けの寄り・カット</label>
+<label title="字幕の途中にもカット・高速引き・回り込みを提案"><input type="checkbox" id="tlDirSpots" checked> スポット演出</label>
+<label><input type="checkbox" id="tlDirCaptions" checked> 字幕装飾・動き</label>
+<label><input type="checkbox" id="tlDirSE" checked> SE</label>
+<label><input type="checkbox" id="tlDirFX" checked> FX</label>
+<label><input type="checkbox" id="tlDirBoard" checked> 番組テロップ</label>
+<label title="同じ日付の素材を字幕に合わせてPC内で配置します"><input type="checkbox" id="tlDirInserts" checked> ワンポイント画像 <small id="tlDirDate"></small></label>
+<label id="tlDirImportLabel" hidden><input type="checkbox" id="tlDirImports"> 持ち込み SE の名前も送信して候補に含める</label>
+</div>
+<textarea id="tlDirNote" rows="2" maxlength="600" aria-label="追加指示" placeholder="追加指示（任意）　例：オチで眼鏡キラーンと効果音。小見出しは短く、3つに。"></textarea>
+<p>ワンポイント画像は PC 内で配置します。他の演出の生成時は全字幕の本文・時刻、演出設定、追加指示を選択した AI に送信します。CLI のログインと利用枠が必要です。手動編集と BGM を保護し、前回の自動配置は新しい案があるトラックだけ置き換えます。</p>
+<button id="tlDirGenerate">演出案を生成</button>
+</div>
+<div id="tlDirStatus" role="status"></div><div id="tlDirList"></div>
+<div id="tlDirReview">
+<div class="pair"><strong>構図チェック</strong>
+<select id="tlDirScope" aria-label="確認範囲"><option value="auto">IN〜OUT の代表カット（最大12枚）</option><option value="current">現在のフレーム</option></select>
+<button id="tlDirPreview">プレビュー作成</button></div>
+<div id="tlDirReviewStatus" role="status"></div><div id="tlDirImages"></div>
+<div class="pair"><button id="tlDirEvaluate" hidden>表示画像を AI に送信して構図を修正</button>
+<small>画像にはアバター・背景・字幕・配置素材を含みます。手動キーは保護されます。</small></div>
+</div>
+<details id="tlDirGrade">
+<summary>AI カラリスト ・ 全編のカラー調整</summary>
+<div>上の確認範囲から最大4枚。字幕やテロップを除いた3D映像で確認します。現在のフレームだけを選んでも補正は全編共通です。</div>
+<input id="tlDirGradeNote" type="text" maxlength="300" aria-label="色の希望" placeholder="色の希望（任意）　例：朝の透明感を残して、顔を少し明るく">
+<div class="pair"><button id="tlDirGradeBuild">映像とスコープを作成</button>
+<button hidden id="tlDirGradeSend">画像・スコープ・現在値と希望を AI に送信</button></div>
+<div id="tlDirGradeStatus" role="status"></div>
+<div id="tlDirGradeImages"></div>
+<label hidden><input type="checkbox" id="tlDirGradeUse"> このカラー補正を採用する</label>
+</details>
+<div class="pair"><span>反映後は Ctrl+Z でまとめて取り消し</span><div class="push"></div><button class="primary" id="tlDirApply" disabled>タイムラインに反映</button></div>
+</dialog>
+<dialog id="tlSrtBox" class="publish" aria-label="台本から字幕を生成">
+<div class="pair"><h2>台本から字幕を生成</h2><div class="push"></div><button id="tlSrtClose">閉じる ×</button></div>
+<div id="tlSrtInput">
+<p>空行ごとに字幕を切り替えます。改行・絵文字・表記は台本どおりです。音声と台本はこの PC 内で処理します。</p>
+<div class="pair"><button id="tlAgentText" data-setting="{scriptLabel}" hidden>台本ファイル</button><button id="tlPickText">TXT を選択</button><input id="tlTextFile" type="file" accept=".txt" hidden><span id="tlTextCount"></span></div>
+<textarea id="tlScript" aria-label="字幕台本" rows="10" placeholder="台本を貼り付けるか、上から読み込んでください"></textarea>
+<div class="pair"><button id="tlGenerate" class="primary">音声と照合する</button><span>ReazonSpeech　/　日本語</span></div>
+</div>
+<div id="tlSrtResult" hidden>
+<div class="pair"><button id="tlSrtBack">← 台本に戻る</button><label>先行表示 <input id="tlLead" type="number" step="10" min="0" max="1000" value="330"> ms</label><span>開始秒・表示する台本・認識結果</span></div>
+<div id="tlSrtRows"></div>
+<div class="pair"><label>最後の終了秒 <input id="tlLastEnd" type="number" min="0" step="0.001"></label><div class="push"></div><button id="tlDraftSrt">SRT を保存</button><button id="tlApplySrt" class="primary">タイムラインに反映</button></div>
+</div>
+<div id="tlSrtReport" role="status"></div>
+</dialog>
+<dialog id="tlShortBox" class="publish">
+<div class="pair"><h2>ショート編集　9:16</h2><div class="push"></div><button id="tlShortCancel">閉じる ×</button></div>
+<div id="tlShortAI" hidden>
+<div class="pair"><strong>✦ ショート専属 AI ディレクター</strong><div class="push"></div><button id="tlShortSuggest" class="primary">構成を3案生成</button></div>
+<p>生成時に本編字幕を、案の選択後に縦版字幕と構図確認画像（最大12枚）を選択中の AI CLI に送信します。音声と動画ファイルは送りません。持ち込み画像は再配置が必要です。</p>
+<p id="tlShortProgress" role="status"></p><div id="tlShortIdeas"></div>
+</div>
+<div id="tlShortManual">
+<p>マスターから字幕や IN〜OUT を選び、上から再生する順に並べます。開始・終了は秒単位で調整できます。音声・演技・カメラ・字幕・SE・BGM・内蔵 FX を引き継ぎます。持ち込み映像は素材棚から再配置してください。</p>
+<div class="pair"><select id="tlShortCue" aria-label="字幕の区間"></select><button id="tlShortAdd">＋ 字幕区間</button></div>
+<div class="pair"><button id="tlShortRange">＋ IN〜OUT</button><button id="tlShortAuto">先頭から約30秒</button><div class="push"></div><button id="tlShortClear">区間をクリア</button></div>
+<div id="tlShortRows"></div>
+<label class="pair">縦版タイトル<input id="tlShortTitle" type="text" maxlength="48"></label>
+<label class="pair">縦版の演出<select id="tlShortStyle"><option value="inherit">本編の構図・字幕を引き継ぐ</option><option value="pop" data-setting="{show} ・ 中央アップ＋ポップ字幕">朝の番組 ・ 中央アップ＋ポップ字幕</option></select></label>
+<p id="tlShortHint" hidden>縦版のカメラとズームを組み直し、約2〜4秒ごとに構図を変えます。字幕は原文を1〜2行に短く区切り、文字数でタイミングを推定します。区間内の挿し込み素材は、絵が上・人物が下の場面になります。音声・演技はそのままです。</p>
+<p>縦版とマスターは個別に保存してください。作り直すと前の縦版を置き換えます。</p>
+<div class="pair"><span id="tlShortTotal"></span><div class="push"></div><button id="tlShortBuild" class="primary">縦版を作成</button></div>
+</div>
+</dialog>
+<dialog id="tlExportBox" aria-labelledby="tlExportHeading">
+<h2 id="tlExportHeading">動画書き出し　MP4</h2>
+<p id="tlSpec"></p>
+<label>解像度 <select id="tlResolution"><option value="3840">4K ・ 長辺3840</option><option value="1920" selected>フルHD</option><option value="1280">HD</option></select></label>
+<label><input type="checkbox" id="tlWithAudio" checked>タイムラインの音声を含める</label>
+<label><input type="checkbox" id="tlMasterOn"><span id="tlMasterLabel">ラウドネス補正</span></label>
+<div id="tlMasterResult" role="status"></div>
+<label><input type="checkbox" id="tlBurn" checked>字幕を焼き込む</label>
+<label id="tlDirectLabel"><input type="checkbox" id="tlDirect" checked>保存先を指定して直接書き込む</label>
+<p id="tlExportStatus" role="status"></p>
+<progress id="tlProgress" hidden></progress>
+<a id="tlDownload" hidden>MP4 を再ダウンロード</a>
+<div class="pair"><button id="tlDismiss">閉じる</button><button class="primary" id="tlEncode">書き出す</button></div>
+</dialog>
+<dialog id="tlFonts" aria-labelledby="tlFontTitle">
+<div class="pair"><strong id="tlFontTitle">フォント見本</strong><div class="push"></div><button id="tlFontScan">PC内の書体も表示</button><button id="tlFontDone">閉じる ×</button></div>
+<div class="pair search"><label for="tlFontExample">見本文字</label><input id="tlFontExample" type="text" maxlength="50"><input type="search" id="tlFontSearch" aria-label="書体を検索" placeholder="名前・用途を検索"></div>
+<p id="tlFontInfo"></p>
+<div id="tlFontGrid"></div>
+<p>PC内の一覧取得にはブラウザの許可が必要です。AIに渡せるのはおすすめ候補の名前・見本と、字幕に使った書体名です。</p>
+</dialog>
+<aside id="tlMixPanel" hidden>
+<div class="pair"><strong>SE・BGM</strong><button id="tlMixDone">戻る ×</button></div>
+<details id="tlMixer"><summary>音量ミキサー ・ LUFS</summary>
+<div id="tlBuses"></div>
+<div class="pair"><button id="tlBusReset">音量リセット</button><button id="tlYouTube">YouTube</button></div>
+<label><input type="checkbox" id="tlNormalize"> 書き出し時に自動補正</label>
+<div class="pair"><label>目標 LUFS<br><input id="tlTarget" type="number" min="-24" max="-10" step=".5"></label><label>上限 dBTP<br><input id="tlCeiling" type="number" min="-6" max="-.5" step=".5"></label></div>
+<button id="tlMeasure" style="width:100%">IN〜OUT を測定</button>
+<div id="tlMixResult" role="status"></div>
+<p>再生は補正前のミックスです。補正後は AAC 圧縮前の推定値です。各音量は dB 単位、左端で消音。</p>
+</details>
+<div class="pair"><button id="tlMixAddse">＋ SE</button><button id="tlMixAddbgm">＋ BGM</button></div>
+<input hidden type="file" id="tlMixFilese" accept="audio/*,.wav,.mp3,.m4a"><input hidden type="file" id="tlMixFilebgm" accept="audio/*,.wav,.mp3,.m4a">
+<div class="pair"><select id="tlMixPreset" aria-label="内蔵 SE"></select><button id="tlMixStar">✦ 追加</button></div>
+<button id="tlMixClear" hidden>AI の SE だけ削除</button>
+<p>再生位置に追加します。下の SE・BGM 行へ直接ドロップもできます。</p>
+<select id="tlMixList" aria-label="音のクリップ"></select>
+<div id="tlMixEdit" hidden>
+<div id="tlMixInfo"></div>
+<label class="pair">音量<input id="tlMix_volume" type="range" min="0" max="200"><output id="tlMixValue"></output></label>
+<div class="pair"><label>開始 秒<br><input id="tlMix_start" type="number" min="0" step=".001"></label><label>長さ 秒<br><input id="tlMix_duration" type="number" min=".001" step=".01"></label></div>
+<div class="pair"><label>頭出し 秒<br><input id="tlMix_trim" type="number" min="0" step=".01"></label><label><input type="checkbox" id="tlMixLoop"> ループ</label></div>
+<div class="pair"><label>フェードイン<br><input id="tlMix_fadeIn" type="number" min="0" step=".05"></label><label>アウト 秒<br><input id="tlMix_fadeOut" type="number" min="0" step=".05"></label></div>
+<div class="pair"><button class="primary" id="tlMixPlay">▶ 確認</button><button id="tlMixRemove">削除</button></div>
+<button id="tlMixCopy">再生位置に複製</button>
+<p>中央をドラッグで移動、両端でトリミング。同じ行で重ねた音は一緒に鳴ります。</p>
+</div>
+</aside>
+<aside id="tlFxPanel">
+<div class="pair"><strong>オーバーレイ FX</strong><button id="tlFxDone">閉じる</button></div>
+<details id="tlBroadcast"><summary>☀ 番組テロップ</summary>
+<select id="tlBoardStyle" aria-label="番組デザイン" style="width:100%;margin-top:8px"></select>
+<div class="pair"><button id="tlBoardImport">読込</button><button id="tlBoardExport">デザイン保存</button><button id="tlBoardRemove">削除</button></div>
+<input hidden id="tlBoardFile" type="file" accept=".json">
+<label><input type="checkbox" id="tlBroadcastOn"> <span data-setting="{show}を表示">番組テロップを表示</span></label>
+<div id="tlBroadcastFields" hidden>
+<label title="横画面でテーマ・小見出しの表示中だけ構図を自動調整します"><input type="checkbox" id="tlAvoidBoard"> 右上のテロップから顔を避ける（横画面）</label>
+<p>空欄の項目は非表示。時間は秒単位です。「今」で再生位置を設定します。</p></div>
+</details>
+<div id="tlMediaShelf">
+<input type="file" id="tlMediaFile" accept=".png,.jpg,.jpeg,.gif,.webp,.webm,.mp4" hidden>
+<button id="tlMediaImport">＋ 素材を読込・配置</button>
+<div id="tlMediaItems" hidden>
+<select id="tlMediaSelect" aria-label="登録素材"></select>
+<div class="pair"><canvas id="tlMediaThumb" width="132" height="92"></canvas><span id="tlMediaDetail"></span></div>
+<div class="pair"><button id="tlMediaAdd">＋ 現在位置に追加</button><button id="tlMediaRemove" title="未使用素材をプロジェクトから外す">外す</button></div>
+</div>
+<div class="pair" id="tlInsertRow" title="日付フォルダの透過素材を、指定されたセリフに合わせてまとめて配置します" hidden><select id="tlInsertDate" aria-label="挿し込み素材の日付"></select><button id="tlInsertPlace">素材をセリフに配置</button></div>
+<p id="tlMediaHint">透過PNG・WebP・GIF・WebM などをドロップできます</p>
+</div>
+<details open id="tlBuiltins"><summary>内蔵 FX ・ 現在位置に追加</summary>
+<div id="tlFxLibrary"></div></details>
+<hr>
+<select id="tlFxList" aria-label="FXクリップ" style="width:100%"></select>
+<div id="tlFxFields" hidden>
+<div class="pair"><select id="tlFxType" aria-label="種類"></select><select id="tlFxLane" aria-label="トラック"><option value="1">FX 1</option><option value="2">FX 2</option><option value="3">素材 1</option><option value="4">素材 2</option></select></div>
+<div id="tlMediaOptions" hidden>
+<div class="pair"><button id="tlLogoLeft">左上ロゴ</button><button id="tlLogoRight">右上ロゴ</button><button id="tlMediaFit">全体</button></div>
+<div class="pair"><label>登場<br><select id="tlMediaEnter"></select></label><label>表示中<br><select id="tlMediaIdle"></select></label><label>退場<br><select id="tlMediaExit"></select></label></div>
+<button id="tlMediaEnd">クリップを OUT まで延長</button>
+<div class="pair"><label><input id="tlMediaLoop" type="checkbox"> ループ</label><label>フェード ms <input type="number" id="tlMediaFade" min="0" max="5000" step="50"></label></div>
+</div>
+<div class="pair"><label>開始 秒<br><input type="number" id="tlFxStart" min="0" step=".001"></label><label>終了 秒<br><input type="number" id="tlFxEnd" min="0" step=".001"></label></div>
+<div class="pair"><select id="tlFxAnchor" aria-label="配置"></select><span id="tlFlashTint" hidden>反射の色</span><input id="tlFxColor" type="color" aria-label="FX色"></div>
+<div id="tlFlashOptions" hidden>
+<label class="pair">白く保つ割合<input type="range" id="tlFlashHold" min="0" max="85"><output id="tlFlashHoldVal"></output></label>
+<label><input type="checkbox" id="tlFlashBlink"> 発光中は目を閉じる</label>
+<button id="tlFlashSound">♫ 光に合わせてキラーンを追加</button>
+</div>
+<div id="tlFxParams"></div>
+<div class="pair"><button id="tlFxCenter">位置リセット</button><button id="tlFxPlay" class="primary">▶ 確認</button><button id="tlFxDelete">削除</button></div>
+<p id="tlFxHelp">映像の ✥ で位置を調整。クリップの中央で移動、両端で長さを調整できます。</p>
+<p id="tlFlashHelp" hidden></p>
+</div>
+</aside>
+<aside id="tlGrade">
+<strong>カラープロファイル</strong>
+<select id="tlTone" aria-label="カラープロファイル" style="width:100%;margin-top:8px"></select>
+<p id="tlToneInfo"></p><hr>
+<details id="tlIndirect" open>
+<summary style="cursor:pointer"><strong>GI ・ 間接光と影色</strong></summary>
+<div class="pair" id="tlGiPresets"></div>
+<div id="tlGiSliders"></div>
+<div class="pair"><button id="tlGiRefresh">周囲を再取得</button><label><input id="tlGiHQ" type="checkbox" style="width:auto;accent-color:var(--mint)"> 高品質で書き出す</label></div>
+<p id="tlGiInfo"></p>
+</details>
+<hr>
+<details open>
+<summary style="cursor:pointer"><strong>背景彩度 ・ 空気遠近法</strong></summary>
+<div class="pair" id="tlAerialPresets"></div>
+<div id="tlAerialSliders"></div>
+<p id="tlAerialNote"></p>
+</details>
+<hr>
+<details id="tlAir" open>
+<summary style="cursor:pointer"><strong>空気感 ・ 4色グラデーション</strong></summary>
+<div class="pair"><select id="tlAirChoice" aria-label="空気感の配色"><option value="" disabled>配色を選択</option></select><button id="tlAirOff">OFF</button></div>
+<div id="tlAirGrid"></div>
+<div class="pair"><button id="tlHarmony">左上から補色を作る</button><button id="tlAirFixed">四隅に固定</button></div>
+<div id="tlAirSliders"></div>
+<p>追従時は左上が光源色、右下が影色。明暗で塗り分けると上の2色を明部、下の2色を暗部に寄せます。</p>
+</details>
+<hr>
+<strong>アバターだけ ・ アニメカラー</strong>
+<div class="pair" id="tlActorPresets"></div>
+<div id="tlActorSliders"></div>
+<p>固有色を残すと、夕日などの色かぶりを抑えます。OFF は人物の色調整だけを解除します。</p>
+<hr>
+<strong>ディフュージョン</strong>
+<div class="pair" id="tlMistPresets"></div>
+<div id="tlMistSliders"></div>
+<hr>
+<div class="pair"><strong>基本補正</strong><button id="tlNeutral" title="カラープロファイルを残して補正をすべて初期化">補正を初期化</button></div>
+<div id="tlSliders"></div>
+<hr>
+<strong>3D LUT</strong>
+<div class="pair"><button id="tlCubeIn">.cube 読込</button><button id="tlCubeOff">外す</button></div>
+<input type="file" id="tlCubeFile" accept=".cube" hidden>
+<div class="lut" id="tlCubeName"></div><div id="tlLutPower"></div>
+<hr>
+<strong>ルック</strong>
+<div class="pair"><button id="tlLookSave">保存</button><button id="tlLookOpen">読込</button></div>
+<input type="file" id="tlLookFile" accept=".json" hidden>
+<button id="tlToPhoto" style="width:100%">撮影画面にも適用</button>
+<p>ホイールやスライダーはダブルクリックでリセット。比較・一時無効はプレビュー専用です。</p>
+</aside>
+<aside id="tlLighting" hidden>
+<div id="tlLightHead">
+<div class="pair"><strong>照明・素材</strong><button id="tlLightDone">閉じる ×</button></div>
+<div class="pair"><button id="tlSunTab">光源</button><button id="tlMatTab">VRM 素材</button></div>
+</div>
+<div id="tlLightSources">
+<p>全カット共通。プロジェクトに保存されます。Ctrl+Z で元に戻せます。</p>
+<h3>太陽と影</h3><div id="tlSunHome"></div>
+<div id="tlRimHome"><hr><h3>人物の明るさとリムライト</h3></div>
+</div>
+<div id="tlLightMaterials" hidden><p>VRM ごとに自動保存。撮影画面と他の作品にも反映されます。素材の変更は下のリセットで戻せます。</p></div>
+</aside>
+<aside id="tlCameraPanel">
+<div class="pair" id="mcTabs"><button id="mcCameraTab" class="primary">カメラ</button><button id="mcTab">演技収録</button><button id="lipTab">口パク</button><button id="tlStyleTab">字幕</button></div>
+<div id="tlStyle" hidden>
+<div class="pair"><strong>字幕スタイル</strong><button id="tlStyleReset">初期化</button></div>
+<p id="tlStyleHint"></p>
+<details id="tlEffects" style="margin:10px 0">
+<summary style="color:var(--mint);cursor:pointer;font-weight:650">字幕アニメーション</summary>
+<div class="pair"><select id="tlFxScope" aria-label="演出対象"><option value="all">全字幕の共通設定</option><option value="cue">この字幕</option></select><button id="tlFxPreview">▶ 確認</button></div>
+<p id="tlFxInfo"></p>
+<label class="pair">出現<select id="tlEnter"></select></label>
+<label class="pair">退場<select id="tlExit"></select></label>
+<label class="pair">出現時間<input type="range" id="tlDuration" min="80" max="2000" step="1"><output></output></label>
+<label class="pair">文字間隔<input type="range" id="tlStagger" min="0" max="150"><output></output></label>
+<label class="pair">強さ<input type="range" id="tlStrength" min="10" max="150"><output></output></label>
+<button id="tlFxReset">共通に戻す</button>
+</details>
+<details id="tlEmphasis">
+<summary>単語の強調</summary>
+<div class="pair"><button id="tlWordPrev" title="前の字幕">‹ 前</button><span id="tlWordIndex"></span><button id="tlWordNext" title="次の字幕">次 ›</button></div>
+<div id="tlWordFields" hidden>
+<textarea id="tlWords" rows="3" readonly aria-label="強調する文字を選択"></textarea>
+<div id="tlMarks"></div>
+<label class="pair">動き<select id="tlMotion"></select></label>
+<label class="pair">開始秒<input id="tlDelay" type="number" min="0" max="3600" step="0.01" value="0" style="width:55%"></label>
+<button id="tlMotionOnly" style="width:100%">動きだけ適用</button>
+<div class="pair fontPick"><select id="tlWordFont" aria-label="単語のフォント"><option value="">共通フォント</option></select><button id="tlWordBrowse">見本</button></div>
+<button id="tlWordFontOnly" style="width:100%" title="現在の文字色と倍率を保ちます">書体だけ適用</button>
+<div class="pair"><label><input type="checkbox" id="tlUseColor" checked> 色を指定</label><input type="color" id="tlWordColor" value="#ffda54" aria-label="強調色"></div>
+<label class="pair">倍率<input type="range" id="tlWordSize" min="100" max="200" value="125"><output id="tlWordPct" for="tlWordSize">125%</output></label>
+<div class="pair"><button id="tlWordClear">解除</button><button class="primary push" id="tlWordApply">選択範囲に適用</button></div>
+</div>
+<p>字幕の文字をドラッグして選択。AIカメラ ON で Codex にも強調を頼めます。</p>
+</details>
+<div class="pair fontPick"><select aria-label="フォント" id="tlFont"></select><button id="tlFontBrowse">見本</button></div>
+<input id="tlFontName" aria-label="PC内のフォント名" type="text" maxlength="100" style="width:100%;margin-top:6px" placeholder="フォント名を入力して Enter" hidden>
+<div class="pair"><label for="tlWeight">太さ</label><select id="tlWeight" style="width:64%"><option value="400">標準</option><option value="700">太字</option><option value="800">極太</option></select></div>
+<label class="pair">サイズ<input id="tlSize" type="range" min="40" max="220"><output for="tlSize"></output></label>
+<div class="pair"><label for="tlFill">文字色</label><input type="color" id="tlFill"><label for="tlEdge">縁の色</label><input type="color" id="tlEdge"></div>
+<label class="pair">縁の太さ<input id="tlStroke" type="range" min="0" max="40"><output for="tlStroke"></output></label>
+<hr>
+<strong>表示位置</strong>
+<div class="pair positions"><button data-y="6">上</button><button data-y="50">中央</button><button data-y="94">下</button></div>
+<label class="pair">左右<input id="tlX" type="range" min="0" max="100"><output for="tlX"></output></label>
+<label class="pair">上下<input id="tlY" type="range" min="0" max="100"><output for="tlY"></output></label>
+<p>映像上で字幕をドラッグできます。長い行は画面に収まるよう自動で縮小します。</p>
+</div>
+<div id="lipPanel" hidden>
+<div class="pair"><strong>リップシンク</strong><label><input id="lipOn" type="checkbox">音声優先</label></div>
+<p id="lipInfo"></p>
+<details id="lipRouting">
+<summary>適用メッシュ・母音設定</summary>
+<p>標準では VRM の表情を使用。手動指定はこの VRM の全作品に反映します。</p>
+<select id="lipMesh" aria-label="口パクの適用メッシュ"></select>
+<div id="lipManual" hidden>
+<p>左の母音を押している間だけ試せます。音声は不要です。</p>
+<div id="lipVowels"></div>
+<div class="pair"><button id="lipSuggest">候補を再設定</button><button id="lipDefault">VRM 標準へ</button></div>
+</div>
+<p id="lipMeshNote"></p>
+<p id="lipSaveNote" role="status"></p>
+</details>
+<details id="faceCheck">
+<summary>表情チェック</summary>
+<p id="faceCheckNote" role="status"></p>
+<div id="faceCheckRows"></div>
+<button id="faceCheckReset" style="width:100%">すべて 0 に戻す</button>
+</details>
+<div id="lipBars"></div>
+<div id="lipControls">
+<label class="pair">口の開き<input id="lipGain" type="range" min="0" max="180" step="5"><output></output></label>
+<label class="pair">無音判定<input id="lipGate" type="range" min="0" max="60"><output></output></label>
+<label class="pair">ずれ ms<input id="lipOffset" type="range" min="-300" max="300" step="10"><output></output></label>
+<p>マイナスで口を早め、プラスで遅らせます。</p>
+<hr>
+<div class="pair"><strong>部分修正</strong><select id="lipSpan" aria-label="修正範囲"><option value="1">1 コマ</option><option value="3" selected>3 コマ</option><option value="6">6 コマ</option><option value="range">IN〜OUT</option></select></div>
+<div id="lipButtons"></div>
+<button id="lipClear" style="width:100%">この範囲を自動に戻す</button>
+<p>再生位置から指定コマ数、または IN〜OUT の口を指定します。</p>
+</div>
+<hr>
+<label class="pair">声の響き<select id="lipScale"><option value="0.95">低め</option><option value="1.1">標準</option><option value="1.25">高め</option></select></label>
+<button id="lipBake" class="primary" style="width:100%">音声をベイク</button>
+<p>声だけの WAV を推奨。再ベイクしても部分修正は残ります。</p>
+</div>
+<div id="mcPanel" hidden>
+<button id="mcRecord" disabled>● IN から収録</button>
+<p id="mcLog" role="status"></p>
+<div class="pair"><button id="mcLive">ライブ</button><button id="mcReview" class="primary">再生確認</button><button id="mcOff">切断</button></div>
+<div class="pair"><label for="mcTake">使用テイク</label><select id="mcTake"></select><button id="mcDelete">削除</button></div>
+<p id="mcSetup"></p>
+<div class="pair"><label for="mcDevice">映像入力</label><button id="mcScan">一覧を更新</button></div>
+<select id="mcDevice"><option value="">自動選択（Leap を除く）</option></select>
+<p id="mcListState"></p>
+<div class="pair"><button id="mcCam">カメラ ON</button><button id="mcCal">正面を登録</button></div>
+<div class="pair"><label><input type="checkbox" id="mcAutoCenter">自動で正面に戻す</label><select id="mcCenterTime" aria-label="正面に戻す速さ"><option value="2">速め</option><option value="5" selected>標準</option><option value="10">ゆっくり</option></select></div>
+<p id="mcCenterHint" hidden></p>
+<button id="mcFront" style="width:100%">今のカメラに正対</button>
+<p id="mcCamState"></p>
+<label class="pair">滑らかさ<input id="mcSmooth" type="range" min="0" max="100" step="5" value="50" style="flex:1;min-width:48px"><output id="mcSmoothLevel" style="min-width:42px;text-align:right">50%</output></label>
+<p>頭・首・胴体の追従を調整。0% で従来の動き。口パク・まばたき・Leap はそのままです。</p>
+<div class="pair"><label title="カメラで読み取る顔と体の左右です。Leap の手は「右手でアバターの右手を動かす」で切り替えます"><input type="checkbox" id="mcMirror" checked>ミラー</label><label><input type="checkbox" id="mcPose" checked>上半身</label><label><input type="checkbox" id="mcLow">軽量</label></div>
+<label title="腰の傾きに合わせて膝を曲げ、両足を立ち位置に固定します"><input type="checkbox" id="mcFeet" checked>両足を接地（脚 IK）</label>
+<label title="横を向いた時に体が急に傾く動きを、収録済みのテイクでも抑えます。元の演技は変更しません"><input type="checkbox" id="mcSteady">収録済みの体のガクつきを抑える</label>
+<div class="pair"><button id="mcLeap">Leap ON</button><select id="mcMount" aria-label="Leap 設置"><option value="neck">首掛け</option><option value="desktop">机上</option></select></div>
+<label title="オフにすると鏡写しになり、右手でアバターの左手を動かします"><input type="checkbox" id="mcSameHand" checked>右手でアバターの右手を動かす</label>
+<p id="mcLeapState"></p>
+<div class="pair"><button id="mcVmc" title="VSeeFace・VMagicMirror など、VMC プロトコルで送信できるアプリの動きを受け取ります">VMC 受信 ON</button><label>ポート <input type="number" id="mcVmcPort" min="1024" max="65535" value="39539" style="width:78px"></label></div>
+<div class="pair"><label title="脚の動きと立ち位置も受け取ります。オフのときは両足を接地します"><input type="checkbox" id="mcVmcLegs">脚・移動も反映</label><label title="スマホや別の PC から送るときだけオンにします。Windows の確認が出たら、使うネットワークを許可してください"><input type="checkbox" id="mcVmcLan">別の機器から受信</label></div>
+<p id="mcVmcState" role="status"></p>
+<p id="mcRates"></p>
+<label title="併用時は映像入力を 320×240・15fps に抑えます。通常に戻すにはチェックを外してカメラを再起動してください。"><input type="checkbox" id="mcAutoLow" checked>Leap 併用時はカメラを軽量化</label>
+<details><summary>腕・手指の調整</summary>
+<div class="pair"><label><input type="checkbox" id="mcFlip">上下逆</label><label><input type="checkbox" id="mcIK" checked>腕 IK</label></div>
+<label><input type="checkbox" id="mcOnly" checked>腕は Leap を優先</label>
+<label class="pair" id="mcLostRow">見失った時<select id="mcLost"><option value="hold">姿勢を保つ</option><option value="drop">腕を下ろす</option></select></label>
+<label class="pair" id="mcDelayRow" hidden>下ろすまで（秒）<input type="number" id="mcDelay" min="0.1" max="10" step="0.1" value="1"></label>
+<label class="pair">腕の長さ mm<input type="number" id="mcArm" min="200" max="1000" value="550"></label>
+<label class="pair">手の高さ mm<input type="number" id="mcUp" min="-200" max="200" value="0"></label>
+<label class="pair">手の前後 mm<input type="number" id="mcForward" min="-200" max="200" value="0"></label>
+<label class="pair">肘の開き<input type="range" id="mcElbow" value="50"></label>
+</details>
+<label class="pair">まばたき<select id="mcEyes"><option value="sync">左右をそろえる</option><option value="wink">ウインクを残す</option><option value="free">左右独立</option></select></label>
+<details id="mcFaceBox"><summary>表情のお手本を登録</summary>
+<p>カメラ ON → ライブで、まず普段の顔を登録。次に好きな表情を登録し、約1.5秒キープします。映像は保存しません。</p>
+<label><input id="mcFaceOn" type="checkbox" checked>登録した表情を優先</label>
+<p>登録後は口角・眉の直接反映を止め、似た表情だけを出します。まばたきと母音は別に動きます。</p>
+<label class="pair">表情の強さ<input id="mcFaceGain" type="range" min="0" max="100" value="80" style="flex:1"><output id="mcFaceLevel">80%</output></label>
+<p>各表情の「100%にする」で、読み取りが何％に達したら最大まで出すかを設定できます。判定は「表情の強さ」を掛ける前の値です。</p>
+<div id="mcFaceRows"></div><p id="mcFaceStatus" role="status" style="color:var(--mint);min-height:1.5em"></p>
+</details>
+<details><summary>表情マッピング</summary><p>検出した動き → VRM 表情・強さ</p><div id="mcMap"></div><button id="mcReset">初期設定に戻す</button></details>
+<details><summary>動作確認</summary><label><input id="mcDemo" type="checkbox">模擬演技（機器不要）</label></details>
+<p>IN〜OUT の演技を重ねて記録します。Space で途中停止。映像・マイク音声は記録しません。</p>
+<video id="mcVideo" muted playsinline hidden></video>
+</div>
+<div id="mcCameraPanel">
+<div class="pair"><strong>カメラ</strong><span id="tlKeyInfo"></span></div>
+<select id="tlPreset" style="width:100%" aria-label="おまかせ構図をプレビュー"></select>
+<div id="tlModes" role="group" aria-label="左ドラッグの操作">
+<button data-mode="pan" aria-pressed="true" title="その場で視線を振る">パン</button>
+<button data-mode="orbit" aria-pressed="false" title="被写体の周りを移動する（Alt＋左ドラッグ）">回り込み</button>
+<button data-mode="roll" aria-pressed="false" title="左右にドラッグして画面を傾ける">ロール</button>
+</div>
+<div class="pair"><span id="tlAction"></span><button id="tlCenter" title="顔を画面中央に戻す（F）">顔を中央 F</button></div>
+<p id="tlHelp">Alt＋左で回り込み、右でパン<br>中ボタンで平行移動、ホイールでズーム<br>WASD で移動、Q / E で上下</p>
+<div class="pair"><button id="tlLensInfo" aria-pressed="true" title="プレビューのカメラ情報を表示・非表示">カメラ情報</button>
+<select id="tlGrid" aria-label="構図グリッド" title="グリッドの表示切替（G）">
+<option value="off">グリッド OFF</option><option value="thirds">三分割</option><option value="center">十字</option><option value="quarters">四分割</option><option value="safe">三分割＋安全枠 90%</option>
+</select></div>
+<div id="tlOptics"><label for="tlFocal">焦点距離 ・ フルサイズ換算 mm</label></div>
+<div class="pair"><input id="tlFocal" type="number" step="0.1"><div id="tlPrimes" role="group" aria-label="焦点距離プリセット（mm）"><button value="24">24</button><button value="35">35</button><button value="50">50</button><button value="85">85</button></div></div>
+<div class="pair angles"><label for="tlFov">縦画角 °</label><input id="tlFov" type="number" min="10" max="100" step="0.1"><label for="tlRoll">傾き °</label><input id="tlRoll" type="number" min="-180" max="180" step="1"></div>
+<div id="tlDepth">
+<div class="pair"><label for="tlFStop">F値</label><input type="number" id="tlFStop" min="0.7" max="32" step="0.1" placeholder="—" title="小さいほど強いボケ。明るさは変わりません"><select class="push" id="tlAperture" aria-label="絞りプリセット"><option value="legacy">従来のボケ</option><option value="off">ボケ OFF</option><option value="custom" disabled>指定値</option></select></div>
+<div class="pair"><label for="tlFocus">ピント m</label><input type="number" id="tlFocus" min="0.11" max="1000" step="0.01" title="カメラからピント面までの距離"><button id="tlAutoFocus" title="顔にピントを合わせ続ける">顔AF</button><button class="push" id="tlPickFocus" title="プレビューをクリックして距離を固定（Escで解除）">点指定</button></div>
+</div>
+<button id="tlEyeContact" style="width:100%" aria-pressed="false" title="このキーから次のキーまで、顔の向きを保ったまま瞳でレンズを追います">カメラ目線 OFF</button>
+<div class="pair"><button id="tlAdd" class="primary push">◆ キーを追加　K</button><button id="tlDelete" title="選択キーを削除（Delete）">削除</button></div>
+<div class="pair"><label for="tlCurve">次のキーまで</label><select id="tlCurve"><option value="ease">◆ なめらか</option><option value="linear">◇ 等速</option><option value="cut">■ カット</option></select></div>
+<details id="tlHandheld"><summary>手持ちカメラ ・ 手ブレ</summary>
+<div class="pair"><label><input type="checkbox" id="tlHandheldOn"> 有効</label>
+<select class="push" id="tlHandheldStyle" aria-label="手ブレのプリセット"><option value="gentle">微揺れ</option><option value="natural">自然な手持ち</option><option value="active">アクティブ</option><option value="custom" disabled>カスタム</option></select></div>
+<div class="pair"><label for="tlShakestrength">強さ</label><input id="tlShakestrength" type="range" min="0" max="100"><output id="tlShakestrengthValue" for="tlShakestrength"></output></div>
+<div class="pair"><label for="tlShakespeed">速さ</label><input id="tlShakespeed" type="range" min="25" max="175"><output id="tlShakespeedValue" for="tlShakespeed"></output></div>
+<div class="pair"><label for="tlShakefine">細かな振動</label><input id="tlShakefine" type="range" min="0" max="100"><output id="tlShakefineValue" for="tlShakefine"></output></div>
+<p>全体の基本設定。キーごとに強さを上書きできます。</p>
+<div class="pair"><label for="tlKeyShake">このキーから</label><select id="tlKeyShake" class="push"><option value="inherit">全体に従う</option><option value="off">手ブレ OFF</option><option value="on">強さを指定</option></select></div>
+<div class="pair"><label for="tlKeyStrength">強さ</label><input id="tlKeyStrength" type="range" min="1" max="100"><output for="tlKeyStrength" id="tlKeyAmount"></output></div>
+<p id="tlShakeHint"></p>
+</details>
+<details id="tlHits" style="margin-top:8px;font-size:12px"><summary style="cursor:pointer;color:var(--mint);padding:5px 0">カメラ効果 ・ 瞬間ズームと衝撃</summary>
+<div class="pair"><select id="tlHitGroup" aria-label="カメラ効果の分類"></select><button id="tlHitReplay">▶ 試写</button></div>
+<div id="tlHitButtons"></div>
+<p id="tlHitNote"></p>
+<div class="pair"><label for="tlHitPower">強さ</label><input id="tlHitPower" type="range" min="1" max="100" value="65"><output id="tlHitValue">65%</output></div>
+<div class="pair"><select id="tlHitLength" aria-label="カメラ効果の長さ"><option value="200">0.2 秒</option><option value="400" selected>0.4 秒</option><option value="650">0.65 秒</option><option value="1000">1 秒</option><option value="1600">1.6 秒</option><option value="2000">2 秒</option></select><button id="tlHitRemove" disabled>効果を削除</button></div>
+<div class="pair"><label><input id="tlHitAuto" type="checkbox" checked> 推奨尺で追加</label><label><input id="tlHitReverse" type="checkbox" disabled> 反転</label></div>
+<div id="tlAim" hidden>
+<div class="pair"><strong>ズームの着地点</strong><button id="tlAimPeak">山で停止</button></div>
+<div class="pair"><select id="tlAimPreset" aria-label="ズームの着地点">
+<option value="">元のズーム</option><option value="bust">胸上</option><option value="close">顔アップ</option>
+<option value="left">左寄せ ・ 右に余白</option><option value="right">右寄せ ・ 左に余白</option>
+<option value="eyes">目元の大アップ</option><option value="comic">斜めツッコミ</option><option value="custom" disabled>カスタム</option>
+</select></div>
+<div id="tlAimAdjust" hidden><div id="tlAimSliders"></div>
+<small>位置は両目の中心。顔の高さは目安です。テロップ回避が優先されます。</small></div>
+</div>
+</details>
+<details id="tlSpot" style="margin-top:8px;font-size:12px"><summary style="cursor:pointer;color:var(--mint);padding:5px 0">スポット演出 ・ カットと急ズーム</summary>
+<div class="pair"><select id="tlSpotMove" aria-label="スポット演出"></select><select id="tlSpotLength" aria-label="演出の長さ"><option value="360">0.36 秒</option><option value="650" selected>0.65 秒</option><option value="1000">1 秒</option><option value="1500">1.5 秒</option></select></div>
+<button id="tlSpotInsert" style="width:100%">現在位置に挿入</button>
+<p>演出後は元の構図に復帰。既存キーと重なる場合は挿入しません。</p>
+</details>
+<details id="tlInk"><summary>線画 ・ アバターの輪郭</summary></details>
+<details id="tlCel"><summary>陰影 ・ セル塗り ・ 天使の輪 ・ 瞳</summary></details>
+<details id="tlSweep"><summary>眼鏡 ・ レンズ反射</summary></details>
+</div><hr>
+<div class="pair"><strong>再生範囲</strong><button id="tlReset">全体</button></div>
+<div class="pair"><button id="tlIn" title="現在位置を開始点にする（I）">IN</button><span id="tlFrom"></span><button id="tlOut" title="現在位置を終了点にする（O）">OUT</button><span id="tlTo"></span></div>
+<div class="pair"><label for="tlLength">全体の長さ（秒）</label><input id="tlLength" type="number" min=".1" max="3600" step=".1"></div>
+<p>音声を入れると長さを自動設定。保存ファイルには音声も含まれます。</p>
+</aside>
+<footer>
+<div class="tools">
+<output id="tlTime" title="分：秒：フレーム"></output><span id="tlEnd"></span>
+<input id="tlScrub" type="range" min="0" value="0" aria-label="カラーの再生位置"><div class="push"></div>
+<button id="tlHome" title="IN へ（Home）">|◀</button>
+<button id="tlPrev" title="1 コマ戻る（←）">◀</button>
+<button id="tlPlay" class="primary" title="再生 / 停止（Space）">▶</button>
+<button id="tlNext" title="1 コマ進む（→）">▶</button>
+<button id="tlLast" title="OUT へ（End）">▶|</button>
+<button id="tlLoop" title="範囲をループ再生">↻ ループ</button>
+<button id="tlStill" title="今のコマを、字幕・テロップ・FX なしの 3D だけでクリップボードにコピー（4K・Ctrl+Shift+C）">⧉ 3Dコピー</button>
+<button id="tlSpout" title="映像を Spout2 で OBS などへ送る">Spout</button><div class="push"></div>
+<button id="tlUndo" title="元に戻す（Ctrl+Z）">↶</button><button id="tlRedo" title="やり直す（Ctrl+Y）">↷</button>
+<button id="tlMinus" title="縮小">−</button><button id="tlFit">全体表示</button><button id="tlPlus" title="拡大">＋</button>
+</div>
+<div id="tlDeck">
+<div id="tlWheels"></div>
+<div id="tlScopes"><div class="pair">
+<select id="tlScopeType" aria-label="スコープ"><option value="rgb">RGB パレード</option><option value="wave">波形モニター</option><option value="hist">ヒストグラム</option><option value="vector">ベクトルスコープ</option></select>
+<span class="push" id="tlScopeNote">sRGB · 0–255</span></div>
+<canvas id="tlScope" aria-label="3D映像のカラー分析"></canvas></div>
+</div>
+<div id="tlTracks">
+<div id="tlNames">
+<div><span>時間軸</span><button id="tlAudioBtn" title="音声を追加・差し替え">＋ 音声</button></div>
+<div style="color:#83e1cf"><span id="tlName">♫　音声</span><button id="tlMute" title="ミュート切替">M</button></div>
+<div style="color:#ffc27d"><span>◆ カメラ</span><button id="tlBack" title="前のキー">‹</button><button id="tlForward" title="次のキー">›</button></div>
+<div id="mcRow" hidden style="color:#d4baff"><span id="mcLabel">演技</span><button id="mcEdit">編集</button></div>
+<div id="lipRow" hidden style="color:#a9d7ff"><span>口パク</span><button id="lipEdit">編集</button></div>
+<div id="tlFxRow" hidden><button id="tlFxOne">✦ FX 1</button><button id="tlFxTwo">✦ FX 2</button></div>
+<div id="tlMediaRow" hidden><button id="tlMediaOne">素材 1</button><button id="tlMediaTwo">素材 2</button></div>
+<div id="tlMixRow" hidden><button id="tlMixRowse">＋ SE</button><button id="tlMixRowbgm">＋ BGM</button></div>
+</div>
+<div id="tlLane">
+<svg id="tlGraph" aria-hidden="true"></svg>
+<div id="tlShade"></div><div id="tlKeys"></div>
+<button id="tlDrop">＋ WAV を選択、またはここにドロップ</button>
+<button class="handle" id="tlStart" title="IN をドラッグ">IN</button><button class="handle" id="tlStop" title="OUT をドラッグ">OUT</button>
+<div id="tlFxRail" hidden></div>
+<div id="tlMixRail" hidden></div>
+<div id="tlCursor"></div>
+</div></div>
+<div class="foot">
+<input type="file" id="tlSrt" accept=".srt" hidden>
+<button id="tlSrtBtn" title="SRT字幕を読み込み・差し替え。AIカメラ ON 中はMCPから読み取り可能">＋ 字幕 SRT</button>
+<button id="tlSrtMake" title="ランチャーで音声と台本を照合" hidden>台本 → SRT</button>
+<button id="tlSrtOut" hidden>SRT 保存</button>
+<button id="tlSrtClear" title="字幕を外す" aria-label="字幕を外す" hidden>×</button>
+<span id="tlStatus" role="status"></span><input type="range" id="tlPan" aria-label="表示区間の移動" min="0" value="0"></div>
+</footer>
+</section>

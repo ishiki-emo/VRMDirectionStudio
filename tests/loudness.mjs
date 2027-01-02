@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import {defaults,masterAudio,validateMixer} from '../loudness.js'
-import {soundtrack} from '../timeline-audio.js'
+import {defaults,masterAudio,validateMixer} from '../src/audio/loudness.js'
+import {soundtrack} from '../src/audio/timeline-audio.js'
 import {spawnSync} from 'node:child_process'
 const range={start:10,stop:40,fps:10}
 for(const rate of [44100,48000]){

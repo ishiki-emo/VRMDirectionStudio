@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
-import {protectBoard} from '../board-framing.js'
-import {styles} from '../broadcast-tools.js'
+import {protectBoard} from '../src/camera/board-framing.js'
+import {styles} from '../src/text/broadcast-tools.js'
 
 const cam=new PerspectiveCamera(30,16/9,.01,100)
 const anchor=new Vector3(.25,0,-1),head=anchor.clone()

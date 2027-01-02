@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {PerspectiveCamera} from 'three'
-import {moves,spotKeys,viewAt} from '../camera-spots.js'
-import {shakeSettings} from '../handheld.js'
-import {parseReply,promptFor} from '../director-cli.mjs'
-import {planSchema} from '../director-plan.js'
+import {moves,spotKeys,viewAt} from '../src/camera/camera-spots.js'
+import {shakeSettings} from '../src/camera/handheld.js'
+import {parseReply,promptFor} from '../server/director-cli.mjs'
+import {planSchema} from '../src/director/director-plan.js'
 const base={pos:[0,0,1],rot:[0,0,0,1],fov:32,focus:1,blur:0,ev:0}
 const p={actor:true,base,fps:30,length:180,keys:[{...base,at:0,shake:0,mode:'ease'},{...base,at:120,pos:[0,0,1.8],mode:'cut'}]}
 const old=structuredClone(p)

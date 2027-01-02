@@ -2,8 +2,8 @@ import './example-config.mjs'
 import assert from 'node:assert/strict'
 import {existsSync,readFileSync} from 'node:fs'
 import {spawn,execFileSync} from 'node:child_process'
-import {generate,parseReply} from '../director-cli.mjs'
-import {risk,corrections,sampleFrames} from '../review-shots.js'
+import {generate,parseReply} from '../server/director-cli.mjs'
+import {risk,corrections,sampleFrames} from '../src/director/review-shots.js'
 const jpeg=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=c=blue:s=320x180','-frames:v','1','-f','mjpeg','pipe:1']).toString('base64')
 const review={id:1,issue:'text',reason:'画面右の小見出しと重なっています',dx:-15,dy:0,pull:5}
 const answer={reviews:[review]}

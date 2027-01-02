@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3} from 'three'
-import {hitAt,hits,hitInfo,validateHits,landings} from '../camera-hits.js'
-import {protectBoard} from '../board-framing.js'
-import {sampleFrames} from '../review-shots.js'
-import {handheld} from '../handheld.js'
-import {neutral,validateGrade,colorPipeline} from '../grading.js'
-import {makeShort} from '../shorts.js'
+import {hitAt,hits,hitInfo,validateHits,landings} from '../src/camera/camera-hits.js'
+import {protectBoard} from '../src/camera/board-framing.js'
+import {sampleFrames} from '../src/director/review-shots.js'
+import {handheld} from '../src/camera/handheld.js'
+import {neutral,validateGrade,colorPipeline} from '../src/look/grading.js'
+import {makeShort} from '../src/timeline/shorts.js'
 const cam=new PerspectiveCamera(),lens={focus:2},shake=handheld(cam,lens)
 cam.position.z=2
 const head=new Vector3(.12,.02,0)

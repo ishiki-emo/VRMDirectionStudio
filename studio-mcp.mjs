@@ -1,8 +1,8 @@
 import {createInterface} from 'node:readline'
-import {tools as all} from './camera-tools.js'
-import {config} from './studio-config.mjs'
-import {broadcastTools} from './broadcast-tools.js'
-import {command} from './camera-bridge.mjs'
+import {tools as all} from './src/camera/camera-tools.js'
+import {config} from './server/studio-config.mjs'
+import {broadcastTools} from './src/text/broadcast-tools.js'
+import {command} from './server/camera-bridge.mjs'
 const full=config.youtube?all:all.filter(t=>!t.name.startsWith('studio_publish_'))
 const tools=process.argv.includes('--design-only')?broadcastTools:full
 

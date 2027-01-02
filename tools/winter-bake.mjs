@@ -6,6 +6,7 @@ import {Worker,isMainThread,parentPort,workerData} from 'node:worker_threads'
 import {fileURLToPath} from 'node:url'
 const RANGE=[2,2]
 if(isMainThread){
+ const outdoor=process.argv[5]==='outdoor'
  const [,,input,output,rays='450']=process.argv,file=fs.readFileSync(input),head=file.readUInt32LE(0),meta=JSON.parse(file.toString('utf8',4,4+head))
  const share=n=>new Float32Array(new SharedArrayBuffer(n*4))
  let at=4+head
@@ -63,7 +64,7 @@ if(isMainThread){
    for(let i=first;i<first+m.count;i++){
     const [x,y,z]=[data.P[i*3],data.P[i*3+1],data.P[i*3+2]]
     // Wall ends hidden outside the room would otherwise bleed daylight inwards.
-    const ledge=y>.3&&y<.6&&(z<-5.05||x<-6.55),hidden=!ledge&&(x>6.502||z>5.002||y>3.702||y<-.002||x<-6.57||z<-5.07||z<-5.002&&x>1.96)
+    const ledge=y>.3&&y<.6&&(z<-5.05||x<-6.55),hidden=!outdoor&&!ledge&&(x>6.502||z>5.002||y>3.702||y<-.002||x<-6.57||z<-5.07||z<-5.002&&x>1.96)
     if(hidden||data.out[i*7+6]>.2){bad.push(i);continue}
     const k=key(...[0,1,2].map(j=>Math.floor(data.P[i*3+j]/cell)));grid.has(k)?grid.get(k).push(i):grid.set(k,[i])
    }

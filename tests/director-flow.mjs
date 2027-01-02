@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import {PerspectiveCamera,Vector3,Quaternion} from 'three'
-import {compile} from '../ai-director.js'
-import {promptFor,parseReply} from '../director-cli.mjs'
-import {viewAt} from '../camera-spots.js'
-import {corrections,mergeKeys} from '../review-shots.js'
+import {compile} from '../src/director/ai-director.js'
+import {promptFor,parseReply} from '../server/director-cli.mjs'
+import {viewAt} from '../src/camera/camera-spots.js'
+import {corrections,mergeKeys} from '../src/director/review-shots.js'
 
 const cues=Array.from({length:8},(_,i)=>({text:'字幕'+i,startMs:i*5000,endMs:(i+1)*5000}))
 const a={camera:true,flow:true,spots:true,style:'standard',engine:'claude',captions:false,cues,note:''}

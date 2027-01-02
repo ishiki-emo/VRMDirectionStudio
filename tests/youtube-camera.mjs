@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
-import {compile} from '../ai-director.js'
-import {compose} from '../director-layout.js'
-import {promptFor,parseReply} from '../director-cli.mjs'
+import {compile} from '../src/director/ai-director.js'
+import {compose} from '../src/director/director-layout.js'
+import {promptFor,parseReply} from '../server/director-cli.mjs'
 import {PerspectiveCamera} from 'three'
-import {viewAt} from '../camera-spots.js'
+import {viewAt} from '../src/camera/camera-spots.js'
 
 const base={pos:[0,0,2.5],rot:[0,0,0,1],fov:36,focus:2.5,ev:0,blur:0}
 const shots=['close','reaction','wide','push','left','right']

@@ -26,7 +26,7 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
         for bad in ('inserts/20260101/inserts.json','inserts/20260101/03.png','inserts/..%2f..','inserts/20260102'):assert p.request.get(url+bad).status==404
         p.click('#timelineOpen')
         srt='1\n00:00:00,500 --> 00:00:03,000\n今日は雪です\n\n2\n00:00:04,000 --> 00:00:06,000\n贈り物です\n'
-        p.set_input_files('#tlFile',dict(name='a.srt',mimeType='text/plain',buffer=srt.encode()))
+        p.set_input_files('#tlFile',dict(name='20260101.srt',mimeType='text/plain',buffer=srt.encode()))
         p.wait_for_function("document.querySelector('#tlStatus').textContent.includes('字幕を')")
         p.click('#tlFxTab');p.wait_for_selector('#tlInsertRow:not([hidden])')
         assert p.input_value('#tlInsertDate')=='20260101'
@@ -49,5 +49,58 @@ with tempfile.TemporaryDirectory() as temp,sync_playwright() as pw:
         p.set_input_files('#tlFile',dict(name='a.morning.json',mimeType='application/json',buffer=saved))
         p.wait_for_function("document.querySelector('#tlStatus').textContent.includes('開きました')")
         assert len(media())==2 and not errors,errors
+        # Only synthetic subtitles and images. No real CLI.
+        requests=[]
+        def plan(route):
+            requests.append(route.request.post_data_json)
+            route.fulfill(json=dict(rows=[dict(cue=2,shot='keep',word='贈り物',tone='pink',enter='rise',se='-2',beat='start',fx='note')],
+                                    cuts=[dict(cue=1,offsetMs=0,angle='front',size='close',move='push',look=True),
+                                          dict(cue=2,offsetMs=0,angle='farLeft',size='wide',move='pull',look=False)],
+                                    board=dict(title='今日のテスト',startCue=1,headlines=[dict(cue=2,text='贈り物')],outCue=0)))
+        p.route('**/director',plan)
+        def generate():
+            p.click('#tlDirector')
+            assert p.inner_text('#tlDirDate')=='20260101'
+            assert p.is_checked('#tlDirFlow')
+            p.click('#tlDirGenerate')
+            p.wait_for_function("!document.querySelector('#tlDirOptions').inert")
+            status=p.inner_text('#tlDirStatus')
+            assert '画像 20260101 ・ 1 点' in status,status
+            if os.getenv('INSERT_CAPTURE'):
+                Path('captures').mkdir(exist_ok=True)
+                p.screenshot(path='captures/director-inserts.png')
+            p.click('#tlDirApply')
+            assert len(media())==2 and [c['idle'] for c in media() if c['source']=='manual']==['hop']
+        generate()
+        assert 4000<next(c for c in media() if c['source']=='ai')['startMs']<4500
+        generate()
+        assert len(requests)==2 and '01_red' not in str(requests) and '20260101' not in str(requests)
+        if os.getenv('INSERT_CAPTURE'):
+            call('seek',frame=142)
+            p.wait_for_timeout(350)
+            p.screenshot(path='captures/director-picture.png')
+        p.click('#tlDirector')
+        for key in ('Camera','Captions','SE','FX','Board'):p.uncheck('#tlDir'+key)
+        p.click('#tlDirGenerate')
+        p.wait_for_selector('#tlDirApply:enabled')
+        assert len(requests)==2
+        p.click('#tlDirApply')
+        assert len(media())==2
+        p.click('#tlDirector')
+        for key in ('Camera','Captions','SE','FX','Board'):p.check('#tlDir'+key)
+        fetched=[]
+        def missing(route):
+            fetched.append(route.request.url)
+            route.fulfill(status=404,json={'error':'素材なし'})
+        p.route('**/inserts/20260101',missing)
+        for enabled in (False,True):
+            p.set_checked('#tlDirInserts',enabled)
+            p.click('#tlDirGenerate')
+            p.wait_for_selector('#tlDirApply:enabled')
+            assert len(fetched)==int(enabled)
+            assert ('素材なし' in p.inner_text('#tlDirStatus'))==enabled
+        p.click('#tlDirApply')
+        assert len(media())==2
+        assert not errors,errors
         b.close();print('PASS inserts UI and MCP')
     finally:mcp.kill();studio.kill()

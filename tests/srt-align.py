@@ -3,7 +3,7 @@ import runpy
 from pathlib import Path
 import numpy as np
 
-engine=runpy.run_path(str(Path(__file__).resolve().parents[1]/'srt-align.py'))
+engine=runpy.run_path(str(Path(__file__).resolve().parents[1]/'server/srt-align.py'))
 def align(script,heard):
     tokens=[(ch,1+i*.12) for i,ch in enumerate(heard)]
     return engine['align'](script,tokens,[],10,8)

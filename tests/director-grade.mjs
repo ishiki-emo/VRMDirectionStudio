@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import {spawn,execFileSync} from 'node:child_process'
-import {generate} from '../director-cli.mjs'
-import {gradeValues,proposedGrade,checkGradeReply,proposedLight,lightValues,skinLevel,gradePrompt} from '../director-grade.js'
-import {neutral,parseCube} from '../grading.js'
+import {generate} from '../server/director-cli.mjs'
+import {gradeValues,proposedGrade,checkGradeReply,proposedLight,lightValues,skinLevel,gradePrompt} from '../src/director/director-grade.js'
+import {neutral,parseCube} from '../src/look/grading.js'
 
 const jpeg=execFileSync('ffmpeg',['-loglevel','error','-f','lavfi','-i','color=c=blue:s=320x180','-frames:v','1','-f','mjpeg','pipe:1']).toString('base64')
 const lut=parseCube('LUT_3D_SIZE 2\n'+'0 0 0\n'.repeat(8),'private.cube')

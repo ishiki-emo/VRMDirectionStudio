@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import {extras} from '../director-extras.js'
-import {parseReply,promptFor} from '../director-cli.mjs'
-import {planSchema} from '../director-plan.js'
-import {makeClip,validateOverlays} from '../overlay-clips.js'
+import {extras} from '../src/director/director-extras.js'
+import {parseReply,promptFor} from '../server/director-cli.mjs'
+import {planSchema} from '../src/director/director-plan.js'
+import {makeClip,validateOverlays} from '../src/text/overlay-clips.js'
 
 const cues=[0,2000,4000,6000].map((startMs,i)=>({startMs,endMs:startMs+2000,text:'テスト'+i}))
 const a={engine:'codex',style:'standard',camera:false,captions:false,board:true,fx:true,se:true,lenses:true,cues,note:'',

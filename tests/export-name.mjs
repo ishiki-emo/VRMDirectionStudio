@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
-import {exportName} from '../export-name.js'
-import {inventory,dailyFolder} from '../publish-data.mjs'
+import {exportName} from '../src/export/export-name.js'
+import {inventory,dailyFolder} from '../server/publish-data.mjs'
 const now=new Date(2026,0,5)
 assert.equal(exportName(16/9,['20261225.wav'],'Lobby',now),'20261225yt')
 assert.equal(exportName(9/16,['Short.wav','20261225.wav'],null,now),'20261225-Short')

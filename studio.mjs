@@ -1,6 +1,6 @@
 // Production launcher. Only this single studio page and its local inference files are served.
 import http from 'node:http'
-import {bridge} from './camera-bridge.mjs'
+import {bridge} from './server/camera-bridge.mjs'
 import fs from 'node:fs'
 import {randomBytes} from 'node:crypto'
 import {spawn} from 'node:child_process'
@@ -8,15 +8,15 @@ import {build} from 'esbuild'
 import {WebSocketServer} from 'ws'
 import {fileURLToPath} from 'node:url'
 
-import {serveInserts} from './studio-inserts.mjs'
-import {studioLibrary} from './studio-library.mjs'
-import {withStudioConfig} from './studio-config.mjs'
-import {withStudioLogo} from './studio-logo.mjs'
-import {withStudioSounds} from './studio-sounds.mjs'
-import {director} from './director-cli.mjs'
-import {serveModels} from './director-models.mjs'
-import {subtitles} from './srt-service.mjs'
-import {youtube} from './youtube.mjs'
+import {serveInserts} from './server/studio-inserts.mjs'
+import {studioLibrary} from './server/studio-library.mjs'
+import {withStudioConfig} from './server/studio-config.mjs'
+import {withStudioLogo} from './server/studio-logo.mjs'
+import {withStudioSounds} from './server/studio-sounds.mjs'
+import {director} from './server/director-cli.mjs'
+import {serveModels} from './server/director-models.mjs'
+import {subtitles} from './server/srt-service.mjs'
+import {youtube} from './server/youtube.mjs'
 const cwd=process.cwd()
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 let library
@@ -66,7 +66,7 @@ async function vmc(req,socket,head){
  vmcServer.handleUpgrade(req,socket,head,ws=>startVmcBridge(ws,{port:+query.get('port'),lan:query.get('lan')==='1'}))
 }
 async function spout(req,socket,head){
- const {acceptSpout}=await import('./spout-bridge.mjs')
+ const {acceptSpout}=await import('./server/spout-bridge.mjs')
  if(!socket.destroyed)acceptSpout(req,socket,head)
 }
 server.on('upgrade',async(req,socket,head)=>{

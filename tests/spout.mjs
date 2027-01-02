@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import koffi from 'koffi'
-import {spoutSender} from '../spout.mjs'
+import {spoutSender} from '../server/spout.mjs'
 if(process.platform!=='win32'){console.log('SKIP Spout は Windows 専用');process.exit(0)}
 
 const k=koffi.load('kernel32.dll'),d=koffi.load('d3d11.dll')

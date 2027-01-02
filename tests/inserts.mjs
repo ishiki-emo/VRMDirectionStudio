@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import {mkdtempSync,mkdirSync,writeFileSync,rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {anchorTime,planInserts,checkInserts} from '../inserts.js'
-import {makeClip,validateOverlays,checkOverlay} from '../overlay-clips.js'
+import {anchorTime,planInserts,checkInserts} from '../src/text/inserts.js'
+import {makeClip,validateOverlays,checkOverlay} from '../src/text/overlay-clips.js'
 const cues=[{startMs:0,endMs:4000,text:'おはようございます☀\n今日は雪です'},{startMs:4000,endMs:9000,text:'あの揚げパンも\n生んだそうで…！'},{startMs:9000,endMs:12000,text:'贈り物です'}]
 assert.equal(anchorTime(cues,'見つからない'),undefined)
 assert.equal(anchorTime(cues,'あの揚げパンも生んだ').startMs,4000)
@@ -32,7 +32,7 @@ try{
  const out=join(root,'20260101','out');mkdirSync(out,{recursive:true});mkdirSync(join(root,'20260102'))
  writeFileSync(join(out,'01_a.png'),'x');writeFileSync(join(root,'secret.png'),'x')
  writeFileSync(join(out,'inserts.json'),JSON.stringify({inserts:[{file:'01_a.png',anchor:'x',seconds:99},{file:'../../secret.png'},{file:'gone.png'}]}))
- const {insertDates,manifest}=await import('../studio-inserts.mjs')
+ const {insertDates,manifest}=await import('../server/studio-inserts.mjs')
  assert.deepEqual(insertDates(),['20260101'])
  assert.deepEqual(manifest('20260101').map(i=>[i.file,i.seconds]),[['01_a.png',10]])
  assert.throws(()=>manifest('..'));assert.throws(()=>manifest('20260102'))
